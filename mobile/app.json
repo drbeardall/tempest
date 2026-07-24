@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Tempest",
+    "slug": "tempest-weather",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "scheme": "tempest",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.drbeardall.tempest",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Tempest uses your location to show the weather for the exact place you choose."
+      }
+    },
+    "android": {
+      "package": "com.drbeardall.tempest",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#071922"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Tempest to show weather for your current location."
+        }
+      ]
+    ]
+  }
+}
