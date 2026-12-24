@@ -145,6 +145,8 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
         ...(q.get("motion") === "reduce" ? { motion: "reduce" as const } : {}),
       },
       prefs: { ...base.prefs, ...(units === "metric" || units === "us" ? { units } : {}) },
+      // ?welcome=0 opens straight on the app, for screenshots and tests; ?welcome=1 shows the first-run screen again
+      ...(q.get("welcome") === "0" ? { welcomed: true as const } : q.get("welcome") === "1" ? { welcomed: undefined } : {}),
     };
     return { saved, overrides };
   });

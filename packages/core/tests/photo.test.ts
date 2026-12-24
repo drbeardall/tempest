@@ -7,14 +7,11 @@ import { SCENE_ALT, SCENE_KEYS, scenePhoto } from "../src/art/photo.ts";
 
 const clear = { terrain: "valley" as const, elevation: 40, cloud: 10, precip: "none" as const, fog: false, thunder: false, haze: 0, waveM: null };
 
-test("the picture is toned to the hour and the sky: night is never shown as a bright day", () => {
-  assert.equal(scenePhoto(clear).grade, "none");
-  assert.equal(scenePhoto({ ...clear, elevation: -20 }).grade, "night");
-  assert.equal(scenePhoto({ ...clear, elevation: -20, cloud: 100, precip: "rain" }).grade, "night");
-  assert.equal(scenePhoto({ ...clear, cloud: 90 }).grade, "cloud");
-  assert.equal(scenePhoto({ ...clear, precip: "drizzle" }).grade, "cloud");
-  assert.equal(scenePhoto({ ...clear, fog: true }).grade, "fog");
-  assert.match(scenePhoto({ ...clear, elevation: -20 }).alt, /night/);
+test("the picture is the owner's artwork whatever the hour: conditions are carried by words, not by a tint", () => {
+  assert.equal(scenePhoto(clear).key, "hiker-ridge");
+  assert.equal(scenePhoto({ ...clear, elevation: -20, cloud: 100, precip: "rain" }).key, "hiker-ridge");
+  assert.equal(scenePhoto({ ...clear, fog: true }).key, "hiker-ridge");
+  assert.deepEqual(Object.keys(scenePhoto(clear)).sort(), ["alt", "fall", "flash", "key", "wide"]);
 });
 
 test("smoke and the coast have their own pictures", () => {

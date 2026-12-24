@@ -49,6 +49,8 @@ export interface Saved {
   v: 1;
   /** Which visual design the settings were last saved under. */
   look?: 2;
+  /** The first-run welcome has been seen. Absent until then. */
+  welcomed?: true;
   /** What to call the person, if they said. Stays on the device. */
   name: string;
   prefs: UserPrefs;
@@ -120,6 +122,7 @@ export function reviveSaved(raw: unknown): Saved {
     prefs: { ...DEFAULT_PREFS, ...prefs, fluid: { ...DEFAULT_PREFS.fluid, ...(isObject(prefs.fluid) ? prefs.fluid : {}) } },
     // The dusk look arrived with look 2: anything saved before it moves to dark once, and the choice is the user's after that.
     look: 2,
+    welcomed: r.welcomed === true ? true : undefined,
     name: typeof r.name === "string" ? r.name.slice(0, 40) : "",
     settings: { ...DEFAULT_SAVED.settings, ...(isObject(r.settings) ? r.settings : {}), ...(r.look === 2 ? {} : { theme: "dark" as const }) },
     outing: { ...DEFAULT_SAVED.outing, ...(isObject(r.outing) ? r.outing : {}) },

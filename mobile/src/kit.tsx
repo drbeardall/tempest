@@ -8,7 +8,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Art, Icon } from "./art";
 import { ACTION_LABEL, SCENE_ALT, evidence } from "./core";
 import type { Action, Diagram, SceneKey } from "./core";
-import { SCENES } from "./scenes";
+import { PIECES, SCENES } from "./scenes";
+import type { PieceKey } from "./scenes";
 import { useStore } from "./store";
 import { FONT, tint, toneColors } from "./theme";
 import type { Hue, Palette, Tone } from "./theme";
@@ -46,9 +47,9 @@ export function T({ v = "body", color, style, children, numberOfLines }: { v?: V
     small: { fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.ink2 },
     hint: { fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.ink3 },
     strong: { fontFamily: FONT.semi, fontSize: 15, lineHeight: 21, color: c.ink },
-    h2: { fontFamily: FONT.bold, fontSize: 19, lineHeight: 24, letterSpacing: -0.2, color: c.ink },
+    h2: { fontFamily: FONT.headSemi, fontSize: 18.5, lineHeight: 24, letterSpacing: -0.2, color: c.ink },
     h3: { fontFamily: FONT.semi, fontSize: 15, lineHeight: 20, color: c.ink },
-    title: { fontFamily: FONT.bold, fontSize: 23, lineHeight: 28, letterSpacing: -0.3, color: c.ink },
+    title: { fontFamily: FONT.head, fontSize: 22.5, lineHeight: 28, letterSpacing: -0.3, color: c.ink },
     lead: { fontFamily: FONT.ui, fontSize: 15, lineHeight: 22, color: c.ink2 },
     label: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: c.ink3 },
   };
@@ -114,12 +115,32 @@ export function Fade({ from, to, start = 0, style }: { from: string; to: string;
 }
 
 /** An icon in a small lit square. */
-export function IconTile({ icon, hue = "teal", size = 22, box = 42 }: { icon: string; hue?: Hue; size?: number; box?: number }) {
-  const { c } = useStore();
-  const h = c.hue[hue];
+/**
+ * The owner's own gold line icons, lifted from the design boards, stand in for the drawn icon of the
+ * same thing. They are gold on clear, so they are used on the dark theme only.
+ */
+const GLYPHS: Record<string, PieceKey> = {
+  coat: "glyph-coat",
+  umbrella: "glyph-umbrella",
+  sunglasses: "glyph-sunglasses",
+  bottle: "glyph-bottle",
+  compass: "glyph-compass",
+  "life-jacket": "glyph-lifejacket",
+};
+
+/** One of the small pieces of board art: a badge, a painted item or a line glyph. Decoration beside its label. */
+export function Piece({ name, size }: { name: PieceKey; size: number }) {
+  // eslint-disable-next-line jsx-a11y/alt-text -- decoration: the label beside it says what it is
+  return <Image source={PIECES[name]} resizeMode="contain" accessible={false} importantForAccessibility="no" style={{ width: size, height: size }} />;
+}
+
+export function IconTile({ icon, hue = "teal", size = 22, box = 42, off = false }: { icon: string; hue?: Hue; size?: number; box?: number; off?: boolean }) {
+  const { c, dark } = useStore();
+  const h = off ? c.ink3 : c.hue[hue];
+  const art = dark && hue !== "coral" && !off ? GLYPHS[icon] : undefined;
   return (
-    <View style={{ width: box, height: box, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: tint(h, 0.16), borderWidth: 1, borderColor: tint(h, 0.48) }}>
-      <Icon name={icon} size={size} color={h} />
+    <View style={{ width: box, height: box, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: off ? "transparent" : tint(h, 0.16), borderWidth: 1, borderColor: off ? c.line2 : tint(h, 0.48) }}>
+      {art ? <Piece name={art} size={Math.round(box * 0.72)} /> : <Icon name={icon} size={size} color={h} />}
     </View>
   );
 }
@@ -135,11 +156,11 @@ export function Tile({ icon, label, value, sub, tone, hue = "teal", onPress }: {
       <T v="small" color={c.ink2} style={{ fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 17, textAlign: "center" }}>
         {label}
       </T>
-      <T v="strong" color={valueColor} style={{ fontFamily: FONT.bold, fontSize: 16.5, lineHeight: 21, textAlign: "center" }}>
+      <T v="strong" color={valueColor} style={{ fontFamily: FONT.head, fontSize: 16, lineHeight: 21, textAlign: "center" }}>
         {value}
       </T>
       {sub ? (
-        <T v="hint" style={{ fontSize: 11.5, lineHeight: 15, textAlign: "center" }}>
+        <T v="hint" style={{ fontSize: 12, lineHeight: 16, textAlign: "center" }}>
           {sub}
         </T>
       ) : null}
@@ -158,20 +179,42 @@ export function Tile({ icon, label, value, sub, tone, hue = "teal", onPress }: {
 }
 
 /** A large coloured button for one of the things people come here to do. */
-export function ActionTile({ icon, label, sub, hue, onPress }: { icon: string; label: string; sub?: string; hue: Hue; onPress: () => void }) {
+export function ActionTile({ icon, badge, label, sub, hue, onPress }: { icon: string; badge?: PieceKey; label: string; sub?: string; hue: Hue; onPress: () => void }) {
   const { c } = useStore();
   const h = c.hue[hue];
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={sub ? `${label}: ${sub}` : label} style={{ flex: 1, alignItems: "center", gap: 4, paddingVertical: 15, paddingHorizontal: 5, borderRadius: 14, borderWidth: 1, borderColor: tint(h, 0.55), backgroundColor: c.actBase, overflow: "hidden" }}>
       <Fade from={tint(h, 0.3)} to={tint(h, 0.07)} />
-      <Icon name={icon} size={28} color={h} />
+      {badge ? <Piece name={badge} size={52} /> : <Icon name={icon} size={28} color={h} />}
       <T v="strong" style={{ fontSize: 13.5, lineHeight: 17, textAlign: "center" }}>
         {label}
       </T>
       {sub ? (
-        <T v="hint" color={c.ink2} style={{ fontSize: 11.5, lineHeight: 15, textAlign: "center" }}>
+        <T v="hint" color={c.ink2} style={{ fontSize: 12, lineHeight: 16, textAlign: "center" }}>
           {sub}
         </T>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** A choice shown as one of the owner's pictures with its name on it. */
+export function PicCard({ scene, title, detail, on, onLabel, onPress }: { scene: SceneKey; title: string; detail: string; on?: boolean; onLabel?: string; onPress: () => void }) {
+  const { c } = useStore();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: Boolean(on) }} accessibilityLabel={`${title}. ${detail}${on && onLabel ? `. ${onLabel}` : ""}`} style={{ height: 116, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? c.gold : c.cardLine, overflow: "hidden", justifyContent: "flex-end" }}>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- decoration: the card's label names the choice */}
+      <Image source={SCENES[scene]} resizeMode="cover" accessible={false} importantForAccessibility="no" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} />
+      <Fade from="rgba(4,12,20,0.05)" to="rgba(4,12,20,0.8)" start={0.2} />
+      <View style={{ padding: 12, gap: 1 }}>
+        <Text style={{ fontFamily: FONT.headSemi, fontSize: 16.5, lineHeight: 21, color: "#FFFFFF" }}>{title}</Text>
+        <Text style={{ fontFamily: FONT.ui, fontSize: 13.5, lineHeight: 18, color: "#E9F1F5" }}>{detail}</Text>
+      </View>
+      {on && onLabel ? (
+        <View style={{ position: "absolute", top: 9, right: 9, flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, backgroundColor: "#F2B760" }}>
+          <Icon name="check" size={13} color="#1C1405" />
+          <Text style={{ fontFamily: FONT.bold, fontSize: 12, color: "#1C1405" }}>{onLabel}</Text>
+        </View>
       ) : null}
     </Pressable>
   );
@@ -187,7 +230,7 @@ export function PageHead({ title, lead, scene, icon, topInset = 0 }: { title: st
       {scene ? (
         <>
           <Image source={SCENES[scene]} resizeMode="cover" alt={SCENE_ALT[scene]} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} />
-          <Fade from="rgba(4,12,20,0.12)" to={c.bg} start={0.3} />
+          <Fade from="rgba(4,12,20,0.12)" to="rgba(4,12,20,0.62)" start={0.3} />
         </>
       ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 20, paddingBottom: 16, paddingTop: topInset + 16 }}>
@@ -197,7 +240,7 @@ export function PageHead({ title, lead, scene, icon, topInset = 0 }: { title: st
           </View>
         ) : null}
         <View style={{ flex: 1, gap: 3 }}>
-          <Text accessibilityRole="header" style={[{ fontFamily: FONT.bold, fontSize: 27, lineHeight: 31, letterSpacing: -0.4, color: on }, shadow]}>
+          <Text accessibilityRole="header" style={[{ fontFamily: FONT.head, fontSize: 26, lineHeight: 31, letterSpacing: -0.4, color: on }, shadow]}>
             {title}
           </Text>
           {lead ? <Text style={[{ fontFamily: FONT.ui, fontSize: 14.5, lineHeight: 20, color: scene ? "rgba(255,255,255,0.92)" : c.ink2 }, shadow]}>{lead}</Text> : null}
@@ -207,8 +250,47 @@ export function PageHead({ title, lead, scene, icon, topInset = 0 }: { title: st
   );
 }
 
+/** The icon that goes with a card, found from its title so every screen gets one without asking. */
+const SECTION_ICON: [RegExp, string, Hue][] = [
+  [/^what to wear/i, "coat", "gold"],
+  [/^best times/i, "clock", "green"],
+  [/^conditions/i, "sliders", "teal"],
+  [/^the days ahead/i, "today", "blue"],
+  [/^what was checked|data sources/i, "check", "teal"],
+  [/^the route/i, "hike", "gold"],
+  [/^when/i, "clock", "blue"],
+  [/^the forecast/i, "partly", "blue"],
+  [/^water to carry|^fluids/i, "bottle", "blue"],
+  [/^pack/i, "bag", "green"],
+  [/^official alerts/i, "alert", "coral"],
+  [/^air/i, "lungs", "green"],
+  [/^coast/i, "wave", "blue"],
+  [/^water quality/i, "drop", "teal"],
+  [/^at home/i, "home", "gold"],
+  [/^field cards/i, "first-aid", "coral"],
+  [/^lost/i, "hand", "coral"],
+  [/^where you are/i, "pin", "gold"],
+  [/^compass/i, "compass", "gold"],
+  [/^direction/i, "navigate", "blue"],
+  [/^check in/i, "send", "teal"],
+  [/battery/i, "battery", "green"],
+  [/railroad/i, "train", "gold"],
+  [/signal/i, "map", "teal"],
+  [/^how are you feeling/i, "heart", "coral"],
+  [/^blood pressure/i, "heart", "coral"],
+  [/^glucose/i, "glucose", "violet"],
+  [/^ask about/i, "guide", "gold"],
+  [/guide will/i, "guard", "teal"],
+  [/^appearance/i, "sun", "gold"],
+  [/^about you/i, "user", "teal"],
+  [/^your data/i, "lock", "green"],
+  [/^what this app/i, "info", "blue"],
+  [/sources|evidence|rules/i, "book", "teal"],
+];
+
 export function Section({ title, aside, lead, children, banner }: { title: string; aside?: ReactNode; lead?: string; children: ReactNode; banner?: SceneKey }) {
   const { c } = useStore();
+  const found = SECTION_ICON.find(([re]) => re.test(title));
   return (
     <View style={[styles.section, cardStyle(c)]} accessibilityLabel={title}>
       {banner ? (
@@ -218,6 +300,7 @@ export function Section({ title, aside, lead, children, banner }: { title: strin
         </View>
       ) : null}
       <View style={styles.sectionHead}>
+        {found ? <IconTile icon={found[1]} hue={found[2]} size={20} box={38} /> : null}
         <T v="h2" style={{ flex: 1 }}>
           {title}
         </T>

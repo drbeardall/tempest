@@ -34,8 +34,8 @@ import {
   sneakerWaveDiagram,
   whistleDiagram,
 } from "./core.ts";
-import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId } from "./core.ts";
-import { ActionTag, Button, Figure, KeyValue, List, Row, Sheet, Sources, ToneTag } from "./kit.tsx";
+import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId, ScenarioId, SceneKey } from "./core.ts";
+import { ActionTag, Button, Figure, KeyValue, List, PicCard, Row, Sheet, Sources, ToneTag } from "./kit.tsx";
 import { useStore } from "./store.tsx";
 import { Icon } from "./svg.tsx";
 
@@ -169,6 +169,16 @@ export function HelpSheet() {
 
 /* ───────── Places ───────── */
 
+/** The picture each demo wears in the list. A picture is a label here, not a claim about the weather. */
+const SCENARIO_SCENE: Record<ScenarioId, SceneKey> = {
+  "trail-clear": "trail-peak",
+  smoke: "smoke-forest",
+  heat: "sunset-hood",
+  thunder: "hiker-hood",
+  frost: "hood-mist",
+  "beach-advisory": "wave-rocks",
+};
+
 export function PlaceSheet() {
   const { close, saved, patch, host, goToMyLocation, locating, locateError, worldStatus } = useStore();
   const pick = (placeId: "canby" | "newport") => {
@@ -177,17 +187,20 @@ export function PlaceSheet() {
   };
   return (
     <Sheet title="Places" onClose={close}>
-      <div className="vy-ledger">
+      <div className="vy-pics">
         {SAVED_PLACES.map((p) => (
-          <Row
+          <PicCard
             key={p.id}
-            icon={p.coastal ? "wave" : "pin"}
+            scene={p.coastal ? "wave-curl" : "hiker-ridge"}
             title={`${p.name}, ${p.region}`}
             detail={host.fetch ? "Live forecast, alerts and air" : "Real forecast saved Dec 23, 2026"}
+            on={!saved.scenario && saved.placeId === p.id}
+            onLabel="Showing"
             onClick={() => pick(p.id as "canby" | "newport")}
-            trailing={!saved.scenario && saved.placeId === p.id ? <ToneTag tone="notice" icon="check">Showing</ToneTag> : null}
           />
         ))}
+      </div>
+      <div className="vy-ledger">
         {host.locate ? (
           <Row
             icon="navigate"
@@ -206,18 +219,19 @@ export function PlaceSheet() {
 
       <h3>Demo scenarios</h3>
       <p className="vy-hint">Invented conditions that show how the app behaves on days a calm forecast never produces. Every screen labels them as demo data.</p>
-      <div className="vy-ledger">
+      <div className="vy-pics">
         {SCENARIOS.map((s) => (
-          <Row
+          <PicCard
             key={s.id}
-            icon="play"
+            scene={SCENARIO_SCENE[s.id]}
             title={s.label}
             detail={s.blurb}
+            on={saved.scenario === s.id}
+            onLabel="Demo on"
             onClick={() => {
               patch({ scenario: s.id });
               close();
             }}
-            trailing={saved.scenario === s.id ? <ToneTag tone="unknown" icon="info">Demo on</ToneTag> : null}
           />
         ))}
       </div>

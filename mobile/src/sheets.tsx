@@ -35,8 +35,8 @@ import {
   sneakerWaveDiagram,
   whistleDiagram,
 } from "./core";
-import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId } from "./core";
-import { ActionTag, Btn, Bullets, Callout, Figure, KeyValue, LinkBtn, Note, Row, Sheet, Sources, T, Tag } from "./kit";
+import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId, ScenarioId, SceneKey } from "./core";
+import { ActionTag, Btn, Bullets, Callout, Figure, KeyValue, LinkBtn, Note, PicCard, Row, Sheet, Sources, T, Tag } from "./kit";
 import { useStore } from "./store";
 
 export const call = (number: string) => {
@@ -184,10 +184,36 @@ function HelpSheet() {
   );
 }
 
+/** The picture each demo wears in the list. A picture is a label here, not a claim about the weather. */
+const SCENARIO_SCENE: Record<ScenarioId, SceneKey> = {
+  "trail-clear": "trail-peak",
+  smoke: "smoke-forest",
+  heat: "sunset-hood",
+  thunder: "hiker-hood",
+  frost: "hood-mist",
+  "beach-advisory": "wave-rocks",
+};
+
 function PlaceSheet() {
   const { close, saved, patch, goToMyLocation, locating, locateError, worldStatus } = useStore();
   return (
     <Sheet title="Places" onClose={close}>
+      <View style={{ gap: 10 }}>
+        {SAVED_PLACES.map((p) => (
+          <PicCard
+            key={p.id}
+            scene={p.coastal ? "wave-curl" : "hiker-ridge"}
+            title={`${p.name}, ${p.region}`}
+            detail="Live forecast, alerts and air"
+            on={!saved.scenario && saved.placeId === p.id}
+            onLabel="Showing"
+            onPress={() => {
+              patch({ placeId: p.id as "canby" | "newport", scenario: null });
+              close();
+            }}
+          />
+        ))}
+      </View>
       <View>
         <Row
           first
@@ -199,36 +225,23 @@ function PlaceSheet() {
           }}
           trailing={!saved.scenario && saved.placeId === "here" ? <Tag tone="notice" icon="check">Showing</Tag> : undefined}
         />
-        {SAVED_PLACES.map((p) => (
-          <Row
-            key={p.id}
-            icon={p.coastal ? "wave" : "pin"}
-            title={`${p.name}, ${p.region}`}
-            detail="Live forecast, alerts and air"
-            onPress={() => {
-              patch({ placeId: p.id as "canby" | "newport", scenario: null });
-              close();
-            }}
-            trailing={!saved.scenario && saved.placeId === p.id ? <Tag tone="notice" icon="check">Showing</Tag> : undefined}
-          />
-        ))}
       </View>
       {locateError ? <Note>{locateError}</Note> : null}
       <T v="h3">Demo scenarios</T>
       <T v="hint">Invented conditions that show how the app behaves on days a calm forecast never produces. Every screen labels them as demo data.</T>
-      <View>
-        {SCENARIOS.map((s, i) => (
-          <Row
+      <View style={{ gap: 10 }}>
+        {SCENARIOS.map((s) => (
+          <PicCard
             key={s.id}
-            first={i === 0}
-            icon="play"
+            scene={SCENARIO_SCENE[s.id]}
             title={s.label}
             detail={s.blurb}
+            on={saved.scenario === s.id}
+            onLabel="Demo on"
             onPress={() => {
               patch({ scenario: s.id });
               close();
             }}
-            trailing={saved.scenario === s.id ? <Tag tone="unknown" icon="info">Demo on</Tag> : undefined}
           />
         ))}
       </View>

@@ -2,7 +2,7 @@
 
 /** Small building blocks shared by every screen. */
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ACTION_LABEL, SCENE_ALT, evidence } from "./core.ts";
 import type { Action, Diagram, SceneKey } from "./core.ts";
 import { Art, Icon } from "./svg.tsx";
@@ -53,7 +53,46 @@ export function ToneTag({ tone, icon, children }: { tone: Tone; icon?: string; c
   );
 }
 
+/** The icon that goes with a card, found from its title so every screen gets one without asking. */
+const SECTION_ICON: [RegExp, string, Hue][] = [
+  [/^what to wear/i, "coat", "gold"],
+  [/^best times/i, "clock", "green"],
+  [/^conditions/i, "sliders", "teal"],
+  [/^the days ahead/i, "today", "blue"],
+  [/^what was checked|data sources/i, "check", "teal"],
+  [/^the route/i, "hike", "gold"],
+  [/^when/i, "clock", "blue"],
+  [/^the forecast/i, "partly", "blue"],
+  [/^water to carry|^fluids/i, "bottle", "blue"],
+  [/^pack/i, "bag", "green"],
+  [/^official alerts/i, "alert", "coral"],
+  [/^air/i, "lungs", "green"],
+  [/^coast/i, "wave", "blue"],
+  [/^water quality/i, "drop", "teal"],
+  [/^at home/i, "home", "gold"],
+  [/^field cards/i, "first-aid", "coral"],
+  [/^lost/i, "hand", "coral"],
+  [/^where you are/i, "pin", "gold"],
+  [/^compass/i, "compass", "gold"],
+  [/^direction/i, "navigate", "blue"],
+  [/^check in/i, "send", "teal"],
+  [/battery/i, "battery", "green"],
+  [/railroad/i, "train", "gold"],
+  [/signal/i, "map", "teal"],
+  [/^how are you feeling/i, "heart", "coral"],
+  [/^blood pressure/i, "heart", "coral"],
+  [/^glucose/i, "glucose", "violet"],
+  [/^ask about/i, "guide", "gold"],
+  [/guide will/i, "guard", "teal"],
+  [/^appearance/i, "sun", "gold"],
+  [/^about you/i, "user", "teal"],
+  [/^your data/i, "lock", "green"],
+  [/^what this app/i, "info", "blue"],
+  [/sources|evidence|rules/i, "book", "teal"],
+];
+
 export function Section({ title, aside, children, id, lead, banner }: { title: string; aside?: ReactNode; children: ReactNode; id?: string; lead?: ReactNode; banner?: SceneKey }) {
+  const found = SECTION_ICON.find(([re]) => re.test(title));
   return (
     <section className="vy-section" id={id} aria-label={title}>
       {banner ? (
@@ -62,6 +101,7 @@ export function Section({ title, aside, children, id, lead, banner }: { title: s
         </div>
       ) : null}
       <header className="vy-section-head">
+        {found ? <IconTile icon={found[1]} hue={found[2]} /> : null}
         <h2>{title}</h2>
         {aside ? <div className="vy-section-aside">{aside}</div> : null}
       </header>
@@ -354,19 +394,61 @@ export function Scene({ name, wide, alt = "", className, position, onReady }: { 
 
 export type Hue = "teal" | "gold" | "coral" | "green" | "violet" | "blue";
 
+/**
+ * The owner's own gold line icons, lifted from the design boards, stand in for the drawn icon of the
+ * same thing. They are gold on clear, so they are used on the dark theme only.
+ */
+const GLYPHS: Record<string, string> = {
+  coat: "glyph-coat",
+  umbrella: "glyph-umbrella",
+  sunglasses: "glyph-sunglasses",
+  bottle: "glyph-bottle",
+  compass: "glyph-compass",
+  "life-jacket": "glyph-lifejacket",
+};
+
+/** One of the small pieces of board art in public/scenes: a badge, a painted item or a line glyph. Decoration beside its label. */
+export function Piece({ name, size, className }: { name: string; size: number; className?: string }) {
+  const { host } = useStore();
+  // --s carries the size into CSS, where a host page's reset (`img { height: auto }`) cannot undo it and a context can still override it
+  // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
+  return <img className={`vy-piece${className ? ` ${className}` : ""}`} src={host.asset(`scenes/${name}.webp`)} alt="" width={size} height={size} style={{ "--s": `${size}px` } as CSSProperties} draggable={false} decoding="async" />;
+}
+
 /** An icon in a small lit square, the way the design boards draw them. */
-export function IconTile({ icon, hue = "teal", size = 22 }: { icon: string; hue?: Hue; size?: number }) {
+export function IconTile({ icon, hue = "teal", size = 22, off = false }: { icon: string; hue?: Hue; size?: number; off?: boolean }) {
+  const { theme } = useStore();
+  const art = theme === "dark" && hue !== "coral" && !off ? GLYPHS[icon] : undefined;
   return (
-    <span className={`vy-itile vy-hue-${hue}`} aria-hidden="true">
-      <Icon name={icon} size={size} />
+    <span className={`vy-itile vy-hue-${hue}${art ? " has-art" : ""}${off ? " is-off" : ""}`} aria-hidden="true">
+      {art ? <Piece name={art} size={Math.round(size * 1.45)} /> : <Icon name={icon} size={size} />}
     </span>
   );
 }
 
-/** The picture and title at the top of a screen. */
-export function PageHead({ title, lead, scene, icon, hue = "gold", grade, children }: { title: string; lead?: ReactNode; scene?: SceneKey; icon?: string; hue?: Hue; grade?: string; children?: ReactNode }) {
+/** A choice shown as one of the owner's pictures with its name on it. */
+export function PicCard({ scene, title, detail, on, onLabel, onClick }: { scene: SceneKey; title: string; detail: string; on?: boolean; onLabel?: string; onClick: () => void }) {
   return (
-    <header className={`vy-head${scene ? " has-scene" : ""}`} data-scene={scene} data-grade={grade}>
+    <button type="button" className={`vy-pic${on ? " is-on" : ""}`} data-scene={scene} onClick={onClick} aria-pressed={on ? true : undefined}>
+      <Scene name={scene} className="vy-pic-img" alt="" />
+      <span className="vy-pic-text">
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      {on && onLabel ? (
+        <span className="vy-pic-on">
+          <Icon name="check" size={14} />
+          {onLabel}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+/** The picture and title at the top of a screen. */
+export function PageHead({ title, lead, scene, icon, hue = "gold", children }: { title: string; lead?: ReactNode; scene?: SceneKey; icon?: string; hue?: Hue; children?: ReactNode }) {
+  return (
+    <header className={`vy-head${scene ? " has-scene" : ""}`} data-scene={scene}>
       {scene ? <Scene name={scene} className="vy-head-img" alt={SCENE_ALT[scene]} /> : null}
       <div className="vy-head-text">
         {icon ? <IconTile icon={icon} hue={hue} size={24} /> : null}
@@ -403,10 +485,10 @@ export function Tile({ icon, label, value, sub, tone, hue = "teal", onClick }: {
 }
 
 /** A large coloured button for one of the things people come here to do. */
-export function ActionTile({ icon, label, sub, hue, onClick }: { icon: string; label: string; sub?: string; hue: Hue; onClick: () => void }) {
+export function ActionTile({ icon, badge, label, sub, hue, onClick }: { icon: string; badge?: string; label: string; sub?: string; hue: Hue; onClick: () => void }) {
   return (
     <button type="button" className={`vy-act vy-hue-${hue}`} onClick={onClick}>
-      <Icon name={icon} size={28} />
+      {badge ? <Piece name={badge} size={54} className="vy-act-badge" /> : <Icon name={icon} size={28} />}
       <strong>{label}</strong>
       {sub ? <small>{sub}</small> : null}
     </button>

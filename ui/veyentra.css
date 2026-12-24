@@ -24,7 +24,16 @@
   src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
 }
 
+@font-face {
+  font-family: "Sora Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../node_modules/@fontsource-variable/sora/files/sora-latin-wght-normal.woff2") format("woff2-variations");
+}
+
 .vy {
+  --f-head: "Sora Variable", "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
   --f-ui: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --f-display: "Marcellus", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --rail: 15.5rem;
@@ -41,9 +50,9 @@
     linear-gradient(180deg, #06131d 0%, #081b28 46%, #06141e 100%);
   --surface: #10293a;
   --surface-2: #183a4d;
-  --card: linear-gradient(180deg, rgba(29, 70, 84, 0.72) 0%, rgba(13, 38, 51, 0.9) 100%);
-  --card-line: rgba(108, 216, 206, 0.27);
-  --card-glow: 0 0 0 1px rgba(2, 9, 14, 0.5), 0 16px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --card: linear-gradient(180deg, rgba(34, 84, 98, 0.6) 0%, rgba(11, 36, 49, 0.78) 100%);
+  --card-line: rgba(126, 234, 224, 0.36);
+  --card-glow: 0 0 0 1px rgba(2, 9, 14, 0.45), 0 16px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 28px rgba(90, 210, 200, 0.05);
   --line: rgba(164, 224, 228, 0.14);
   --line-2: rgba(164, 224, 228, 0.32);
   --ink: #f6f3ea;
@@ -337,11 +346,6 @@ html:has(.vy[data-theme="dark"]) body {
     inset 0 0 0 1px rgba(255, 176, 160, 0.4),
     0 6px 16px rgba(190, 58, 46, 0.34);
 }
-@media (max-width: 23.9rem) {
-  .vy-wordmark span {
-    display: none;
-  }
-}
 .vy-tabs {
   position: fixed;
   left: 0;
@@ -522,10 +526,15 @@ picture.vy-scene img {
 }
 .vy-mark {
   display: block;
+  max-width: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+}
+.vy-mark-tile {
   border-radius: 24%;
+  filter: none;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 2px 10px rgba(0, 0, 0, 0.4);
+    0 0 0 1px rgba(11, 23, 38, 0.14),
+    0 2px 8px rgba(11, 23, 38, 0.2);
 }
 .vy-hero {
   position: relative;
@@ -537,7 +546,6 @@ picture.vy-scene img {
 }
 .vy-hero-art,
 .vy-hero-img,
-.vy-hero-tint,
 .vy-hero-scrim,
 .vy-flash {
   position: absolute;
@@ -551,10 +559,6 @@ picture.vy-scene img {
 .vy-hero-img {
   object-position: 50% 40%;
 }
-.vy-hero-tint {
-  pointer-events: none;
-  opacity: 0;
-}
 /* the walker faces the light; on a phone the picture is mirrored so the words do not cover him */
 @media (max-width: 47.99rem) {
   .vy-hero[data-scene="hiker-ridge"] .vy-hero-img {
@@ -563,33 +567,6 @@ picture.vy-scene img {
   .vy-hero[data-scene="hiker-ridge"] .vy-hero-img img {
     transform: scaleX(-1);
   }
-}
-/* the picture is toned to the hour and the sky */
-[data-grade="night"] .vy-hero-img,
-.vy-head[data-grade="night"] .vy-head-img {
-  filter: brightness(0.7) saturate(0.7) hue-rotate(-14deg) contrast(1.06);
-}
-[data-grade="night"] .vy-hero-tint {
-  opacity: 1;
-  background: linear-gradient(180deg, rgba(34, 58, 128, 0.62), rgba(18, 34, 84, 0.5));
-  mix-blend-mode: multiply;
-}
-[data-grade="cloud"] .vy-hero-img,
-.vy-head[data-grade="cloud"] .vy-head-img {
-  filter: saturate(0.36) brightness(0.84) contrast(0.94);
-}
-[data-grade="cloud"] .vy-hero-tint {
-  opacity: 1;
-  background: rgba(118, 134, 150, 0.42);
-  mix-blend-mode: multiply;
-}
-[data-grade="fog"] .vy-hero-img,
-.vy-head[data-grade="fog"] .vy-head-img {
-  filter: saturate(0.4) brightness(1.02) contrast(0.78);
-}
-[data-grade="fog"] .vy-hero-tint {
-  opacity: 1;
-  background: rgba(206, 214, 218, 0.34);
 }
 .vy-hero-scrim {
   background:
@@ -922,7 +899,7 @@ picture.vy-scene img {
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .vy-hour-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1189,7 +1166,7 @@ picture.vy-scene img {
   filter: none;
 }
 .vy-tile-sub {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.3;
   color: var(--ink-3);
 }
@@ -1255,7 +1232,7 @@ button.vy-tile:hover,
 .vy-planrows button:not(:disabled):hover {
   border-color: color-mix(in srgb, var(--gold) 50%, transparent);
 }
-.vy-planrows button > span:not(.vy-itile) {
+.vy-planrows button > span:not(.vy-itile):not(.vy-rowpic) {
   flex: 1;
   min-width: 0;
   display: grid;
@@ -1309,6 +1286,56 @@ button.vy-tile:hover,
   color: var(--ink-2);
 }
 
+.vy-stats3-big {
+  padding-top: 0.2rem;
+  border-top: 0;
+  align-items: start;
+}
+.vy-stats3-big dd {
+  font: 700 1.28rem/1.2 var(--f-ui);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.vy-stats3-big dt {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.vy-carry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.85rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-2) 46%, transparent);
+  border: 1px solid var(--line);
+}
+.vy-carry > .vy-icon {
+  color: var(--h-blue);
+}
+.vy-carry > div {
+  display: grid;
+  flex: 1;
+  min-width: 9rem;
+}
+.vy-carry > div span {
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.vy-carry strong {
+  font: 700 1.9rem/1.1 var(--f-ui);
+  letter-spacing: -0.02em;
+}
+.vy-pill-gold {
+  display: inline-flex;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #1c1305;
+  background: linear-gradient(180deg, #ffd98a, #f2b760);
+}
+
 /* the picture and title at the top of a screen */
 .vy-head {
   position: relative;
@@ -1339,8 +1366,14 @@ button.vy-tile:hover,
 .vy-head[data-scene="trail-peak"] .vy-head-img {
   object-position: 50% 38%;
 }
-.vy-head[data-scene="rock-valley"] .vy-head-img {
-  object-position: 50% 30%;
+.vy-head[data-scene="hiker-hood"] .vy-head-img {
+  object-position: 62% 30%;
+}
+.vy-head[data-scene="vista-river"] .vy-head-img {
+  object-position: 60% 34%;
+}
+.vy-head[data-scene="hood-mist"] .vy-head-img {
+  object-position: 70% 58%;
 }
 .vy-head.has-scene::after {
   content: "";
@@ -2297,7 +2330,7 @@ button.vy-tile:hover,
 .vy-aqi-ticks {
   position: relative;
   height: 1.1rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -3167,18 +3200,734 @@ details[open] > summary .vy-alert-chev {
   font-size: inherit;
 }
 
+/* ───────── the artwork behind every screen, and the boards' type ───────── */
+.vy-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--vy-glow, none) center / cover no-repeat;
+  filter: blur(28px) saturate(1.35);
+  transform: scale(1.25);
+  opacity: 0.9;
+  transition: background-image 0.6s ease;
+}
+.vy-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 19, 29, 0.38) 0%, rgba(6, 19, 29, 0.6) 40%, rgba(6, 19, 29, 0.74) 100%);
+}
+.vy[data-theme="light"] .vy-backdrop {
+  display: none;
+}
+.vy[data-theme="dark"] {
+  background: #06131d;
+}
+.vy-frame,
+.vy-tabs,
+.vy-rail {
+  z-index: 1;
+}
+.vy-rail,
+.vy-tabs {
+  z-index: 30;
+}
+.vy-frame {
+  position: relative;
+}
+/* the hero and the banners dissolve into that colour instead of ending on a line */
+.vy[data-theme="dark"] .vy-hero {
+  background: transparent;
+}
+.vy[data-theme="dark"] .vy-hero-img,
+.vy[data-theme="dark"] .vy-hero-art,
+.vy[data-theme="dark"] .vy-head-img {
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 100%);
+}
+.vy[data-theme="dark"] .vy-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(4, 12, 20, 0.34) 0%, rgba(4, 12, 20, 0) 22%, rgba(4, 12, 20, 0) 40%, rgba(4, 12, 20, 0.5) 78%, rgba(4, 12, 20, 0) 100%),
+    linear-gradient(90deg, rgba(4, 12, 20, 0.5), rgba(4, 12, 20, 0) 62%);
+}
+.vy[data-theme="dark"] .vy-head.has-scene::after {
+  background:
+    linear-gradient(180deg, rgba(4, 12, 20, 0.3) 0%, rgba(4, 12, 20, 0.02) 32%, rgba(4, 12, 20, 0.5) 76%, rgba(4, 12, 20, 0) 100%),
+    linear-gradient(90deg, rgba(4, 12, 20, 0.42), rgba(4, 12, 20, 0) 70%);
+}
+@media (min-width: 48rem) {
+  .vy[data-theme="dark"] .vy-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(4, 12, 20, 0.3) 0%, rgba(4, 12, 20, 0) 24%, rgba(4, 12, 20, 0) 46%, rgba(4, 12, 20, 0.42) 80%, rgba(4, 12, 20, 0) 100%),
+      linear-gradient(90deg, rgba(4, 12, 20, 0.74) 0%, rgba(4, 12, 20, 0.46) 26%, rgba(4, 12, 20, 0) 52%);
+  }
+}
+/* the picture arrives with one slow drift and then rests: no looping decoration, and none at all when motion is reduced */
+.vy-hero-img {
+  animation: vy-arrive 16s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+  transform-origin: 60% 40%;
+}
+@keyframes vy-arrive {
+  from {
+    transform: scale(1.09) translate3d(1%, 0.6%, 0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.vy[data-motion="reduce"] .vy-hero-img {
+  animation: none;
+}
+.vy-fall {
+  opacity: 0.55;
+}
+/* Sora for headlines and figures, as the boards specify; the wordmark in capitals */
+.vy-head h1,
+.vy-section h2,
+.vy-card h2,
+.vy-brief h1,
+.vy-tray h2,
+.vy-sheet-head h2,
+.vy-hero-temp,
+.vy-hero-cond,
+.vy-tile-value,
+.vy-stats3-big dd,
+.vy-carry strong,
+.vy-act strong,
+.vy-planrows strong,
+.vy-answer-a h2,
+.vy-stepper h3,
+.vy-dial-deg {
+  font-family: var(--f-head);
+}
+.vy-hero-temp {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.vy-wordmark span,
+.vy-rail-brand strong {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.vy-wordmark {
+  gap: 0.5rem;
+  font-size: 1.12rem;
+}
+.vy-wordmark span {
+  padding-top: 0.12em;
+}
+@media (min-width: 60rem) {
+  .vy-rail-brand strong {
+    font-size: 1.42rem;
+    margin-top: 0.35rem;
+  }
+  .vy-hero-greet {
+    font-family: var(--f-head);
+  }
+}
+.vy-section-head {
+  align-items: center;
+}
+.vy-section-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+.vy-section-head .vy-itile {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 12px;
+}
+.vy-section-head .vy-itile .vy-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* phone header: menu, then the mark and name in the space that is left, then alerts and Help.
+   The header measures itself, in the reader's own text size: the name tightens when room is short
+   and steps aside for the mark alone when there is none, so it is never cut mid-word. */
+@media (max-width: 59.99rem) {
+  .vy-top {
+    display: flex;
+    gap: 0.15rem;
+    container: vytop / inline-size;
+  }
+  .vy-wordmark {
+    flex: 1;
+    min-width: 0;
+    justify-content: center;
+  }
+  .vy-wordmark span {
+    white-space: nowrap;
+  }
+}
+@container vytop (max-width: 23.4rem) {
+  .vy-wordmark {
+    font-size: 1rem;
+    gap: 0.4rem;
+  }
+  .vy-wordmark span {
+    letter-spacing: 0.12em;
+  }
+}
+@container vytop (max-width: 21.4rem) {
+  .vy-wordmark span {
+    display: none;
+  }
+}
+.vy-tabs {
+  background: color-mix(in srgb, var(--bg) 93%, transparent);
+}
+
+/* a card header makes room: when the title and its note do not fit on one line, the note drops below */
+.vy-section-head {
+  flex-wrap: wrap;
+  gap: 0.55rem 0.8rem;
+}
+.vy-section-head h2 {
+  flex: 1 1 7.5rem;
+}
+.vy-section-aside {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.vy-stats3-big dd {
+  font-size: clamp(0.98rem, 4.3vw, 1.28rem);
+  white-space: nowrap;
+  letter-spacing: -0.03em;
+}
+
+/* ───────── pieces of the owner's board art: glossy badges, painted items, gold line icons ───────── */
+.vy-piece {
+  display: block;
+  width: var(--s, auto);
+  height: var(--s, auto);
+  max-width: none;
+  object-fit: contain;
+}
+.vy-itile.has-art .vy-piece {
+  width: 72%;
+  height: 72%;
+  filter: drop-shadow(0 0 5px rgba(242, 183, 96, 0.28));
+}
+.vy-itile.is-off {
+  color: var(--ink-3);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.vy-rowpic {
+  flex: none;
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+}
+.vy-rowpic .vy-piece {
+  width: 3.4rem;
+  height: 3.4rem;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.4));
+}
+.vy-planrows button > .vy-rowtext {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.05rem;
+}
+.vy-act-badge {
+  width: 3.35rem;
+  height: 3.35rem;
+  margin-bottom: 0.2rem;
+  filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.42));
+}
+.vy-act small {
+  font-size: 0.75rem;
+}
+/* the wear list: every item in a lit square, as on the boards */
+.vy-gear-group button {
+  align-items: center;
+  gap: 0.8rem;
+}
+.vy-gear-group .vy-itile {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 12px;
+}
+.vy-gear-group .vy-itile .vy-icon {
+  color: inherit;
+}
+/* on a phone the figure stands above the list, so large text never squeezes the list into a sliver */
+.vy-outfit {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vy-outfit-fig {
+  position: static;
+  width: min(100%, 11rem);
+  justify-self: center;
+}
+@media (min-width: 34rem) {
+  .vy-outfit:has(.vy-outfit-fig) {
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  }
+  .vy-outfit-fig {
+    position: sticky;
+    width: auto;
+    justify-self: stretch;
+  }
+}
+
+/* ───────── every screen ends on the sunset and the promise, as the boards do ───────── */
+.vy-foot {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  min-height: clamp(12rem, 30svh, 17rem);
+  margin-top: -1rem;
+  color: #fff;
+}
+.vy-foot-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+  object-position: 34% 60%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 46%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 46%);
+}
+.vy-foot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(4, 12, 20, 0) 30%, rgba(4, 12, 20, 0.5) 100%);
+}
+.vy[data-theme="light"] .vy-foot-img {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 40%);
+}
+.vy-foot-text {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0 var(--pad) 1.5rem;
+  text-align: center;
+  text-shadow: 0 1px 14px rgba(3, 9, 16, 0.75);
+}
+.vy-foot-text strong {
+  font: 400 1.5rem/1.1 var(--f-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding-left: 0.2em;
+  margin-top: 0.3rem;
+}
+.vy-foot-text span {
+  font-size: 0.98rem;
+  color: #ffe6b8;
+}
+
+/* the outfit, drawn in the boards' gold line on a lit glass panel */
+.vy-outfit-fig {
+  background:
+    radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--gold) 14%, transparent), transparent 68%),
+    color-mix(in srgb, var(--surface-2) 40%, transparent);
+  border: 1px solid var(--card-line);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 0.25rem;
+}
+
+/* the compass: a gold instrument over the owner's ridge-and-river view, as on the boards */
+.vy-compass {
+  grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr);
+}
+@media (max-width: 34rem) {
+  .vy-compass {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+  .vy-compass .vy-dial {
+    max-width: 14.5rem;
+  }
+}
+.vy-dial-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0.9rem;
+  border-radius: 18px;
+  border: 1px solid var(--card-line);
+}
+.vy-dial-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.vy-dial-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 50% 50%, rgba(4, 12, 20, 0.15) 30%, rgba(4, 12, 20, 0.62) 100%);
+}
+.vy-dial-ring {
+  fill: rgba(5, 16, 25, 0.68);
+  stroke: var(--gold, #f2b760);
+  stroke-width: 2.5;
+}
+.vy-dial-inner {
+  fill: none;
+  stroke: rgba(242, 183, 96, 0.3);
+  stroke-width: 1;
+}
+.vy-dial-major {
+  stroke: #ffd98a;
+}
+.vy-dial-minor {
+  stroke: #ffffff;
+  opacity: 0.5;
+}
+.vy-dial-c {
+  fill: #ffffff;
+}
+.vy-dial-n,
+.vy-dial-north {
+  fill: #ff8a75;
+}
+.vy-dial-lubber {
+  fill: #ffd98a;
+}
+.vy-dial-deg {
+  fill: #ffffff;
+}
+.vy-dial-pt {
+  fill: #ffe6b8;
+}
+.vy-dial.is-off .vy-dial-ring {
+  stroke-dasharray: none;
+  stroke: rgba(242, 183, 96, 0.55);
+}
+.vy-dial.is-off .vy-dial-card {
+  opacity: 0.5;
+}
+
+/* ───────── choices shown as the owner's pictures ───────── */
+.vy-pics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.6rem;
+}
+.vy-pic {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: end;
+  min-height: 7.25rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  border: 1px solid var(--card-line);
+  color: #fff;
+  text-align: left;
+}
+.vy-pic-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.4s ease;
+}
+/* each picture is framed on its subject, not its middle */
+.vy-pic[data-scene="hiker-ridge"] .vy-pic-img {
+  object-position: 88% 20%;
+}
+.vy-pic[data-scene="hiker-hood"] .vy-pic-img {
+  object-position: 92% 30%;
+}
+.vy-pic[data-scene="sunset-hood"] .vy-pic-img {
+  object-position: 34% 50%;
+}
+.vy-pic[data-scene="hood-mist"] .vy-pic-img {
+  object-position: 70% 62%;
+}
+.vy-pic[data-scene="trail-peak"] .vy-pic-img {
+  object-position: 60% 40%;
+}
+.vy-pic::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(4, 12, 20, 0.05) 20%, rgba(4, 12, 20, 0.78) 100%);
+}
+.vy-pic:hover .vy-pic-img {
+  transform: scale(1.04);
+}
+.vy[data-motion="reduce"] .vy-pic-img {
+  transition: none;
+}
+.vy-pic.is-on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(242, 183, 96, 0.28);
+}
+.vy-pic-text {
+  display: grid;
+  gap: 0.05rem;
+  text-shadow: 0 1px 10px rgba(3, 9, 16, 0.8);
+}
+.vy-pic-text strong {
+  font: 600 1.02rem/1.25 var(--f-head);
+}
+.vy-pic-text small {
+  font-size: 0.84rem;
+  color: #e9f1f5;
+}
+.vy-pic-on {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: #f2b760;
+  color: #1c1405;
+  font: 700 0.76rem/1.3 var(--f-ui);
+}
+
+/* ───────── first run: the hiker, the name, the promise ───────── */
+.vy-welcome {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background: #06131d;
+  color: #fff;
+}
+.vy-welcome-img {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 18%;
+  z-index: -2;
+}
+.vy-welcome::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(4, 12, 20, 0.28) 0%, rgba(4, 12, 20, 0.2) 22%, rgba(4, 12, 20, 0.84) 58%, rgba(4, 12, 20, 0.95) 100%);
+}
+.vy-welcome-body {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: min(100%, 31rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(2.2rem, env(safe-area-inset-top, 0px) + 1.4rem) 1.25rem max(1.5rem, env(safe-area-inset-bottom, 0px) + 1rem);
+  align-content: end;
+  text-align: center;
+}
+.vy-welcome-mark {
+  width: 8.25rem;
+  height: auto;
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.5));
+}
+.vy-welcome h1 {
+  font: 400 clamp(2rem, 9.5vw, 2.9rem)/1.05 var(--f-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding-left: 0.2em;
+  text-shadow: 0 2px 18px rgba(3, 9, 16, 0.7);
+}
+.vy-welcome-tag {
+  font-size: 1.08rem;
+  color: #ffe6b8;
+  text-shadow: 0 1px 12px rgba(3, 9, 16, 0.8);
+  margin-bottom: 0.7rem;
+}
+.vy-welcome-list {
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 1rem;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(34, 84, 98, 0.62) 0%, rgba(11, 36, 49, 0.82) 100%);
+  border: 1px solid rgba(126, 234, 224, 0.36);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+.vy-welcome-list li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+.vy-welcome-list .vy-piece {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+}
+.vy-welcome-list span {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+}
+.vy-welcome-list strong {
+  font: 600 1rem/1.25 var(--f-head);
+}
+.vy-welcome-list small {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #cfe0e8;
+}
+.vy-welcome-form {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  text-align: left;
+}
+.vy-welcome-form label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.vy-welcome-form label span {
+  display: block;
+  font-weight: 400;
+  font-size: 0.88rem;
+  color: #b9ccd6;
+}
+.vy-welcome-form .vy-input {
+  background: rgba(5, 16, 25, 0.72);
+  border-color: rgba(126, 234, 224, 0.4);
+}
+.vy-welcome-form .vy-input input {
+  color: #fff;
+  outline: none;
+}
+.vy-welcome-go:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.vy-welcome-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  width: calc(100% + 2.5rem);
+  margin: 0.25rem -1.25rem 0;
+  padding: 1.1rem 1.25rem max(0.8rem, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(4, 12, 20, 0) 0%, rgba(4, 12, 20, 0.9) 42%);
+}
+.vy-welcome-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffd98a, #f2b760);
+  color: #1c1405;
+  font: 700 1.08rem/1 var(--f-head);
+  box-shadow: 0 10px 26px rgba(242, 183, 96, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.vy-welcome-go:hover {
+  filter: brightness(1.05);
+}
+.vy-welcome-fine {
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: #b9ccd6;
+  text-align: left;
+}
+@media (min-width: 48rem) {
+  .vy-welcome-img {
+    object-position: 50% 40%;
+  }
+  .vy-welcome::before {
+    background:
+      radial-gradient(ellipse 34rem 100% at 50% 60%, rgba(4, 12, 20, 0.86) 0%, rgba(4, 12, 20, 0.72) 55%, rgba(4, 12, 20, 0) 100%),
+      linear-gradient(180deg, rgba(4, 12, 20, 0.2) 0%, rgba(4, 12, 20, 0.5) 100%);
+  }
+  .vy-welcome-body {
+    align-content: center;
+  }
+}
+/* on a wide screen the words stand to the left, under the fir, so the walker and the peak stay in view */
+@media (min-width: 64rem) {
+  .vy-welcome::before {
+    background:
+      linear-gradient(90deg, rgba(4, 12, 20, 0.9) 0%, rgba(4, 12, 20, 0.78) 26%, rgba(4, 12, 20, 0.18) 46%, rgba(4, 12, 20, 0) 60%),
+      linear-gradient(180deg, rgba(4, 12, 20, 0.15) 0%, rgba(4, 12, 20, 0.4) 100%);
+  }
+  .vy-welcome-body {
+    width: 27rem;
+    margin: 0 0 0 clamp(2rem, 5vw, 6rem);
+    padding-inline: 0;
+  }
+  .vy-welcome-bar {
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
+    background: linear-gradient(180deg, rgba(4, 12, 20, 0) 0%, rgba(4, 12, 20, 0.82) 42%);
+  }
+}
+
 /* server-rendered splash, shown until the app starts in the browser */
 .vy-splash {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 0.5rem;
+  min-height: 100dvh;
   text-align: center;
   padding: 2rem;
+  color: #fff;
+}
+.vy-splash-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 18%;
+  z-index: -2;
+}
+.vy-splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(4, 12, 20, 0.5);
+}
+.vy-splash-mark {
+  width: 8.25rem;
+  height: auto;
 }
 .vy-splash h1 {
-  font: 400 2.6rem/1.1 var(--f-display);
+  font: 400 2.5rem/1.1 var(--f-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding-left: 0.2em;
 }
 .vy-splash p {
-  color: var(--ink-2);
+  color: #ffe6b8;
 }

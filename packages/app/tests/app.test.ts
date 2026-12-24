@@ -77,3 +77,10 @@ test("an advisory on a refill removes it and the plan goes back to carrying ever
   assert.deepEqual(advisory.hyd.packL, [4, 5]);
   assert.equal(advisory.hyd.removed.length, 1);
 });
+
+test("the welcome is shown until it has been seen: a fresh save has not seen it, and only a literal true counts", () => {
+  assert.equal(DEFAULT_SAVED.welcomed, undefined);
+  assert.equal(reviveSaved({ v: 1 }).welcomed, undefined);
+  assert.equal(reviveSaved({ v: 1, welcomed: "yes" }).welcomed, undefined);
+  assert.equal(reviveSaved({ v: 1, welcomed: true }).welcomed, true);
+});

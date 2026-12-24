@@ -57,8 +57,8 @@ export const DARK: Palette = {
   noticeBg: "rgba(98,216,202,0.12)",
   unknown: "#AEBDC6",
   unknownBg: "rgba(174,189,198,0.10)",
-  card: "#12303F",
-  cardLine: "rgba(108,216,206,0.30)",
+  card: "rgba(20,56,70,0.80)",
+  cardLine: "rgba(126,234,224,0.36)",
   gold: "#F2B760",
   gold2: "#FFD98A",
   hue: { teal: "#62D8CA", gold: "#F2B760", coral: "#FF8F78", green: "#74DE9C", violet: "#C6A8FF", blue: "#80C8F4" },
@@ -109,6 +109,9 @@ export const FONT = {
   medium: "Inter_500Medium",
   semi: "Inter_600SemiBold",
   bold: "Inter_700Bold",
+  /** Headlines and figures, as the design boards specify. */
+  head: "Sora_700Bold",
+  headSemi: "Sora_600SemiBold",
 } as const;
 
 export type Tone = "neutral" | "notice" | "caution" | "danger" | "unknown";

@@ -7,7 +7,9 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
 import { scenePhoto } from "./core.ts";
-import { PageHead } from "./kit.tsx";
+import type { SceneKey } from "./core.ts";
+import { PageHead, Scene } from "./kit.tsx";
+import { Welcome } from "./Welcome.tsx";
 import type { Host } from "./host.ts";
 import { Sheets } from "./sheets.tsx";
 import { StoreProvider, useStore } from "./store.tsx";
@@ -35,11 +37,14 @@ const TABS: { route: Route; label: string; icon: string }[] = [
   { route: "health", label: "Health", icon: "health" },
 ];
 
-/** The owner's app icon, used as the mark beside the wordmark. */
-function Mark({ size = 30 }: { size?: number }) {
-  const { host } = useStore();
+/** The owner's logo mark, lifted from the boards. On the light theme, where it would wash out, the app icon stands in. */
+function Mark({ height = 26, onPicture = false }: { height?: number; onPicture?: boolean }) {
+  const { host, theme } = useStore();
+  const dark = onPicture || theme === "dark";
+  // The size is set in CSS as well as in the attributes: a host page's reset (Tailwind's `img { height: auto }`) would otherwise undo the attributes.
+  const width = dark ? Math.round(height * 2.44) : height;
   // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
-  return <img className="vy-mark" src={host.asset("scenes/icon.webp")} alt="" width={size} height={size} draggable={false} />;
+  return <img className={dark ? "vy-mark" : "vy-mark vy-mark-tile"} src={host.asset(dark ? "scenes/mark.webp" : "scenes/icon.webp")} alt="" height={height} width={width} style={{ height, width }} draggable={false} />;
 }
 
 function TopBar({ brand }: { brand: BrandText }) {
@@ -51,7 +56,7 @@ function TopBar({ brand }: { brand: BrandText }) {
         <Icon name="menu" size={22} />
       </button>
       <button type="button" className="vy-wordmark" onClick={() => go("today")} aria-label={`${brand.displayName}: go to Today`}>
-        <Mark size={30} />
+        <Mark height={24} />
         <span>{brand.displayName}</span>
       </button>
       <div className="vy-top-actions">
@@ -82,7 +87,7 @@ function Rail({ brand }: { brand: BrandText }) {
   return (
     <nav className="vy-rail" aria-label="Sections">
       <button type="button" className="vy-rail-brand" onClick={() => go("today")} aria-label={`${brand.displayName}: go to Today`}>
-        <Mark size={40} />
+        <Mark height={44} />
         <strong>{brand.displayName}</strong>
         <span>{brand.tagline}</span>
       </button>
@@ -116,8 +121,8 @@ function TabBar() {
   );
 }
 
-/** The picture and title above every screen but Today, which has its own. */
-function Head() {
+/** The picture each screen wears, as a title banner and as the colour behind its cards. */
+function useRouteScene(): SceneKey {
   const { route, place, today } = useStore();
   const sky = today.sky;
   const now = useMemo(
@@ -126,23 +131,36 @@ function Head() {
   );
   switch (route) {
     case "plan":
-      return <PageHead title="Trail planner" lead="Time, daylight, water to carry and a packing list for one outing." scene="trail-peak" icon="plan" />;
+      return "trail-peak";
     case "guard":
-      return (
-        <PageHead
-          title="Safety and alerts"
-          lead={`Official alerts, air, water${place.coastal ? ", the coast" : ""} and home, each on its own. Showing ${place.name}.`}
-          scene={now.key === "hiker-ridge" ? "rock-valley" : now.wide}
-          grade={now.grade}
-          icon="guard"
-        />
-      );
+      return now.key === "hiker-ridge" ? "hood-mist" : now.wide;
     case "navigate":
-      return <PageHead title="Navigate" lead="A compass, your position, and what to do if you are not sure where you are." scene="range" icon="compass" />;
+      return "vista-river";
     case "health":
-      return <PageHead title="My health check-in" lead="How you feel and your own readings, kept on this device." scene="sunset-hood" icon="heart" />;
+      return "hiker-tall";
     case "guide":
-      return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene="hiker-tall" icon="guide" />;
+      return "hiker-hood";
+    case "more":
+      return "hood-mist";
+    default:
+      return now.key;
+  }
+}
+
+/** The picture and title above every screen but Today, which has its own. */
+function Head({ scene }: { scene: SceneKey }) {
+  const { route, place } = useStore();
+  switch (route) {
+    case "plan":
+      return <PageHead title="Trail planner" lead="Time, daylight, water to carry and a packing list for one outing." scene={scene} icon="plan" />;
+    case "guard":
+      return <PageHead title="Safety and alerts" lead={`Official alerts, air, water${place.coastal ? ", the coast" : ""} and home, each on its own. Showing ${place.name}.`} scene={scene} icon="guard" />;
+    case "navigate":
+      return <PageHead title="Navigate" lead="A compass, your position, and what to do if you are not sure where you are." scene={scene} icon="compass" />;
+    case "health":
+      return <PageHead title="My health check-in" lead="How you feel and your own readings, kept on this device." scene={scene} icon="heart" />;
+    case "guide":
+      return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene={scene} icon="guide" />;
     case "more":
       return <PageHead title="Settings and sources" lead="Appearance, your data, and the evidence behind every rule." icon="sliders" hue="teal" />;
     default:
@@ -170,11 +188,35 @@ function View() {
   }
 }
 
-function Shell({ brand }: { brand: BrandText }) {
-  const { theme, reducedMotion, route, host } = useStore();
-  const backdrop = { "--vy-brand-img": `url("${host.asset("scenes/hiker-tall.webp")}")` } as CSSProperties;
+/** Every screen ends on the owner's sunset and the promise the product makes, as the design boards do. */
+function Foot({ brand }: { brand: BrandText }) {
   return (
-    <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route={route} style={backdrop}>
+    // a div with the footer's role, not a <footer>: the classic page's stylesheet styles the bare element and is loaded beside this one
+    <div className="vy-foot" role="contentinfo">
+      <Scene name="sunset-hood" className="vy-foot-img" alt="" />
+      <div className="vy-foot-text">
+        <Mark height={30} onPicture />
+        <strong>{brand.displayName}</strong>
+        <span>{brand.tagline}</span>
+      </div>
+    </div>
+  );
+}
+
+function Shell({ brand }: { brand: BrandText }) {
+  const { theme, reducedMotion, route, host, saved } = useStore();
+  const scene = useRouteScene();
+  const vars = { "--vy-brand-img": `url("${host.asset("scenes/hiker-tall.webp")}")`, "--vy-glow": `url("${host.asset(`scenes/${scene}-glow.webp`)}")` } as CSSProperties;
+  if (!saved.welcomed) {
+    return (
+      <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route="welcome">
+        <Welcome name={brand.displayName} tagline={brand.tagline} />
+      </div>
+    );
+  }
+  return (
+    <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route={route} style={vars}>
+      <div className="vy-backdrop" aria-hidden="true" />
       <a className="vy-skip" href="#vy-main">
         Skip to content
       </a>
@@ -182,8 +224,9 @@ function Shell({ brand }: { brand: BrandText }) {
       <div className="vy-frame">
         <TopBar brand={brand} />
         <main id="vy-main" className="vy-main" tabIndex={-1}>
-          <Head />
+          <Head scene={scene} />
           <View />
+          <Foot brand={brand} />
         </main>
       </div>
       <TabBar />

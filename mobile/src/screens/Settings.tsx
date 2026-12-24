@@ -42,6 +42,9 @@ export default function Settings() {
           onChange={(textScale) => patch({ settings: { ...settings, textScale } })}
         />
         <T v="hint">Your phone&apos;s own text-size setting is respected as well.</T>
+        <Btn icon="today" onPress={() => patch({ welcomed: undefined })}>
+          Show the welcome screen again
+        </Btn>
       </Section>
 
       <Section title="About you" lead="These shape the advice. Each one is something you tell the app: nothing here is guessed from your behavior.">

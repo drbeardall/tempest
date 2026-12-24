@@ -50,7 +50,12 @@ export default function More() {
           value={settings.textScale}
           onChange={(textScale: Settings["textScale"]) => setSettings({ textScale })}
         />
-        <Toggle label="Reduce motion" detail="Stops the drifting clouds, falling rain and sheet animations." checked={settings.motion === "reduce"} onChange={(on) => setSettings({ motion: on ? "reduce" : "system" })} />
+        <Toggle label="Reduce motion" detail="Stops the picture's slow arrival, the falling rain and the sheet animations." checked={settings.motion === "reduce"} onChange={(on) => setSettings({ motion: on ? "reduce" : "system" })} />
+        <div>
+          <Button icon="today" onClick={() => patch({ welcomed: undefined })}>
+            Show the welcome screen again
+          </Button>
+        </div>
       </Section>
 
       <Section title="About you" lead="These shape the advice. Each one is something you tell the app: nothing here is guessed from your behavior.">

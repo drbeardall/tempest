@@ -28,7 +28,7 @@ import {
   speakCoord,
 } from "../core.ts";
 import type { CoordFormat, HeadingSample } from "../core.ts";
-import { Button, Callout, Chips, Figure, KeyValue, List, Section, Sources, Toggle } from "../kit.tsx";
+import { Button, Callout, Chips, Figure, KeyValue, List, Scene, Section, Sources, Toggle } from "../kit.tsx";
 import { useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
@@ -44,6 +44,7 @@ function Dial({ heading, needle }: { heading: number | null; needle: boolean }) 
   return (
     <svg viewBox="0 0 240 240" className={`vy-dial${needle ? "" : " is-off"}`} role="img" aria-label={needle && heading != null ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
       <circle cx="120" cy="120" r="112" className="vy-dial-ring" />
+      <circle cx="120" cy="120" r="84" className="vy-dial-inner" />
       <g transform={`rotate(${needle && heading != null ? -heading : 0} 120 120)`} className="vy-dial-card">
         {ticks.map((d) => (
           <line key={d} x1="120" y1={d % 90 === 0 ? 14 : d % 30 === 0 ? 16 : 18} x2="120" y2={d % 30 === 0 ? 30 : 25} transform={`rotate(${d} 120 120)`} className={d % 30 === 0 ? "vy-dial-major" : "vy-dial-minor"} />
@@ -113,7 +114,10 @@ function Compass() {
   return (
     <Section title="Compass">
       <div className="vy-compass">
-        <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
+        <div className="vy-dial-stage">
+          <Scene name="vista-river" className="vy-dial-bg" alt="" />
+          <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
+        </div>
         <div className="vy-compass-side">
           <p className="vy-panel-head">{demo ? "Demo heading, not a sensor reading" : view.text}</p>
           <p className="vy-lead">{demo ? "This shows how the dial behaves. It is spinning on a timer and says nothing about which way you face." : view.detail}</p>

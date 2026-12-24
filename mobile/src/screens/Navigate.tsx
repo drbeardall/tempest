@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
-import { Share, StyleSheet, View } from "react-native";
+import { Image, Share, StyleSheet, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import {
   BEARING_CAVEAT,
@@ -27,6 +27,7 @@ import type { CoordFormat, HeadingSample } from "../core";
 import { Icon } from "../art";
 import { Btn, Bullets, Callout, Chips, Details, Figure, KeyValue, LinkBtn, Note, Section, Sources, T, Toggle, Wrap } from "../kit";
 import { useDiagram } from "../sheets";
+import { SCENES } from "../scenes";
 import { useStore } from "../store";
 import { FONT } from "../theme";
 
@@ -39,29 +40,32 @@ const FORMATS: { value: CoordFormat; label: string }[] = [
 /** The compass library reports a calibration level; this maps it to an error estimate in degrees. */
 const LEVEL_TO_DEGREES = [-1, 45, 30, 15];
 
+/** The compass: a gold instrument drawn to sit over the owner's ridge-and-river view, as on the design boards. Its colours do not change with the theme because the picture behind it does not. */
 function Dial({ heading, needle }: { heading: number | null; needle: boolean }) {
-  const { c } = useStore();
   const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
   const on = needle && heading != null;
+  const gold = "#F2B760";
+  const gold2 = "#FFD98A";
   return (
-    <Svg viewBox="0 0 240 240" width={220} height={220} accessible accessibilityRole="image" accessibilityLabel={on ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
-      <Circle cx={120} cy={120} r={112} fill={c.surface} stroke={c.line2} strokeWidth={1.5} strokeDasharray={on ? undefined : "4 6"} />
-      <G rotation={on ? -heading : 0} origin="120, 120" opacity={on ? 1 : 0.35}>
+    <Svg viewBox="0 0 240 240" width={228} height={228} accessible accessibilityRole="image" accessibilityLabel={on ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
+      <Circle cx={120} cy={120} r={112} fill="#051019" fillOpacity={0.68} stroke={gold} strokeOpacity={on ? 1 : 0.55} strokeWidth={2.5} />
+      <Circle cx={120} cy={120} r={84} fill="none" stroke={gold} strokeOpacity={0.3} strokeWidth={1} />
+      <G rotation={on ? -heading : 0} origin="120, 120" opacity={on ? 1 : 0.5}>
         {ticks.map((d) => (
-          <Line key={d} x1={120} y1={d % 90 === 0 ? 14 : d % 30 === 0 ? 16 : 18} x2={120} y2={d % 30 === 0 ? 30 : 25} rotation={d} origin="120, 120" stroke={d % 30 === 0 ? c.ink2 : c.ink3} strokeWidth={d % 30 === 0 ? 2 : 1} strokeLinecap="round" />
+          <Line key={d} x1={120} y1={d % 90 === 0 ? 14 : d % 30 === 0 ? 16 : 18} x2={120} y2={d % 30 === 0 ? 30 : 25} rotation={d} origin="120, 120" stroke={d % 30 === 0 ? gold2 : "#FFFFFF"} strokeOpacity={d % 30 === 0 ? 1 : 0.5} strokeWidth={d % 30 === 0 ? 2 : 1} strokeLinecap="round" />
         ))}
         {(["N", "E", "S", "W"] as const).map((p, i) => (
-          <SvgText key={p} x={120} y={54} textAnchor="middle" rotation={i * 90} origin="120, 120" fontFamily={FONT.display} fontSize={20} fill={p === "N" ? c.sun : c.ink2}>
+          <SvgText key={p} x={120} y={54} textAnchor="middle" rotation={i * 90} origin="120, 120" fontFamily={FONT.display} fontSize={20} fill={p === "N" ? "#FF8A75" : "#FFFFFF"}>
             {p}
           </SvgText>
         ))}
-        {on ? <Path d="M120 34l9 20h-18z" fill={c.sun} /> : null}
+        {on ? <Path d="M120 34l9 20h-18z" fill="#FF8A75" /> : null}
       </G>
-      <Path d="M120 2l7 14h-14z" fill={c.ink} />
-      <SvgText x={120} y={118} textAnchor="middle" fontFamily={FONT.display} fontSize={44} fill={c.ink}>
+      <Path d="M120 2l7 14h-14z" fill={gold2} />
+      <SvgText x={120} y={120} textAnchor="middle" fontFamily={FONT.head} fontSize={40} fill="#FFFFFF">
         {on ? `${Math.round(heading)}°` : "—"}
       </SvgText>
-      <SvgText x={120} y={142} textAnchor="middle" fontFamily={FONT.semi} fontSize={13} fill={c.ink3}>
+      <SvgText x={120} y={143} textAnchor="middle" fontFamily={FONT.semi} fontSize={13} fill="#FFE6B8">
         {on ? compassPoint(heading) : "no heading"}
       </SvgText>
     </Svg>
@@ -69,6 +73,7 @@ function Dial({ heading, needle }: { heading: number | null; needle: boolean }) 
 }
 
 function Compass() {
+  const { c } = useStore();
   const [sample, setSample] = useState<HeadingSample | null>(null);
   const [clock, setClock] = useState(() => Date.now());
   const [state, setState] = useState<"idle" | "starting" | "on" | "error">("idle");
@@ -109,8 +114,14 @@ function Compass() {
   const view = headingView(state === "on" ? sample : null, clock);
   return (
     <Section title="Compass">
-      <View style={{ alignItems: "center" }}>
-        <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
+      <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 16, borderRadius: 18, borderWidth: 1, borderColor: c.cardLine, overflow: "hidden" }}>
+        {/* eslint-disable-next-line jsx-a11y/alt-text -- decoration behind the dial, which carries its own label */}
+        <Image source={SCENES["vista-river"]} resizeMode="cover" accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(4,12,20,0.32)" }]} />
+        {/* in its own view so it stacks above the picture on the web build as it does on a phone */}
+        <View>
+          <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
+        </View>
       </View>
       <T v="strong">{view.text}</T>
       <T v="lead">{view.detail}</T>

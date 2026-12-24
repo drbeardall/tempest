@@ -28,7 +28,7 @@ import {
 import type { GearItem, RefillStatus } from "../core.ts";
 import { DaylightArc, Profile, WaterLine } from "../charts.tsx";
 import type { WaterStop } from "../charts.tsx";
-import { ActionTag, Button, Callout, Chips, KeyValue, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
+import { ActionTag, Button, Callout, Chips, IconTile, KeyValue, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
 import { NotLiveNote } from "../sheets.tsx";
 import { usePlanModel } from "../planModel.ts";
 import { useStore } from "../store.tsx";
@@ -141,6 +141,44 @@ export default function Plan() {
   return (
     <div className="vy-page">
       <NotLiveNote />
+
+      <section className="vy-card" aria-label="This outing at a glance">
+        <div className="vy-card-head">
+          <IconTile icon="hike" hue="gold" />
+          <div>
+            <h2>{route.name}</h2>
+            <p className="vy-card-sub">
+              {relativeDay(startAt, world.now, zone)} {fmtClock(startAt, zone)} start. Change anything below.
+            </p>
+          </div>
+        </div>
+        <dl className="vy-stats3 vy-stats3-big">
+          <div>
+            <dd>{fmtDistance(est.distanceKm, units)}</dd>
+            <dt>Distance</dt>
+          </div>
+          <div>
+            <dd>{est.ascentM ? fmtElevation(est.ascentM, units) : "None"}</dd>
+            <dt>Climb</dt>
+          </div>
+          <div>
+            <dd aria-label={`${fmtHours(est.rangeH[0])} to ${fmtHours(est.rangeH[1])}`}>
+              {(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–{(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h
+            </dd>
+            <dt>Estimated time</dt>
+          </div>
+        </dl>
+        {hyd.packL ? (
+          <div className="vy-carry">
+            <Icon name="drop" size={26} />
+            <div>
+              <span>Water to carry (estimate)</span>
+              <strong>{fmtLiterRange(hyd.packL[0], hyd.packL[1], 0)}</strong>
+            </div>
+            <span className="vy-pill-gold">A planning range, not an amount to drink</span>
+          </div>
+        ) : null}
+      </section>
 
       <Section title="The route" lead="Start with the example from the specification, or put in your own numbers. This build has no map: distance and climb are what you enter.">
         <Chips

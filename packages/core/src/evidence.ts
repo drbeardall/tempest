@@ -1,8 +1,9 @@
 /**
  * Evidence registry. Every substantive rule and every piece of health or safety
  * wording points at an entry here. `checked` is the date a person or agent last
- * read the source and confirmed the fact as used; `review` says who has reviewed
- * the WORDING. No entry is clinically reviewed yet: see docs/CLINICAL_REVIEW_STATUS.md.
+ * read the source and confirmed the fact as used. Nothing here has been reviewed by
+ * a clinician: CLINICAL_REVIEW_STATE says so in the app, and docs/VEYENTRA_STATUS.md
+ * says what that review still has to cover.
  */
 
 export interface EvidenceSource {

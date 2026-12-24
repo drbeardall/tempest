@@ -7,13 +7,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { BRAND } from "../config/brand";
 import VeyentraApp from "../ui/App.tsx";
-import { MARK_ON_DARK, brandMark } from "../ui/core.ts";
 import { webHost } from "../ui/host.ts";
-import { Art } from "../ui/svg.tsx";
 
 const subscribe = () => () => {};
 const brand = { displayName: BRAND.displayName, tagline: BRAND.tagline, descriptor: BRAND.descriptor };
-const mark = brandMark(MARK_ON_DARK);
 
 export default function VeyentraClient() {
   const onClient = useSyncExternalStore(
@@ -25,7 +22,10 @@ export default function VeyentraClient() {
   if (!host) {
     return (
       <div className="vy vy-splash" data-theme="dark">
-        <Art picture={mark} decorative style={{ width: 72, height: 72 }} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- the splash is plain markup that must paint before any script runs */}
+        <img className="vy-splash-img" src="/scenes/hiker-tall.webp" alt="" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
+        <img className="vy-splash-mark" src="/scenes/mark.webp" alt="" width={132} height={54} />
         <h1>{brand.displayName}</h1>
         <p>{brand.tagline}</p>
         <noscript>

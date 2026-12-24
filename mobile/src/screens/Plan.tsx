@@ -3,9 +3,10 @@ import { Pressable, Share, StyleSheet, View } from "react-native";
 import { Icon } from "../art";
 import { DAY, HOUR, REFERENCE_RATES, calibrateSweatRate, fmtClock, fmtDistance, fmtElevation, fmtHours, fmtLiterRange, fmtPrecip, fmtSpeed, fmtTemp, fmtWeekday, kgToLb, lbToKg, relativeDay } from "../core";
 import type { GearItem, PlanState, RefillStatus } from "../core";
-import { ActionTag, BigNumber, Btn, Bullets, Callout, Chips, Details, KeyValue, Note, Num, Section, Sources, T, Tag, Toggle, Wrap } from "../kit";
+import { ActionTag, BigNumber, Btn, Bullets, Callout, Chips, Details, IconTile, KeyValue, Note, Num, Section, Sources, T, Tag, Toggle, Wrap, cardStyle } from "../kit";
 import { NotLiveNote } from "../sheets";
 import { useStore } from "../store";
+import { tint } from "../theme";
 
 const KM_PER_MI = 1.609344;
 const FT_PER_M = 3.28084;
@@ -109,6 +110,48 @@ export default function Plan() {
   return (
     <View style={styles.page}>
       <NotLiveNote />
+
+      <View accessibilityLabel="This outing at a glance" style={[{ gap: 12, padding: 17, borderRadius: 22, borderWidth: 1 }, cardStyle(c)]}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <IconTile icon="hike" hue="gold" />
+          <View style={{ flex: 1 }}>
+            <T v="h2">{route.name}</T>
+            <T v="hint">
+              {relativeDay(startAt, world.now, zone)} {fmtClock(startAt, zone)} start. Change anything below.
+            </T>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row" }}>
+          {[
+            { label: "Distance", value: fmtDistance(est.distanceKm, units) },
+            { label: "Climb", value: est.ascentM ? fmtElevation(est.ascentM, units) : "None" },
+            { label: "Estimated time", value: `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` },
+          ].map((x, i) => (
+            <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.value}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: c.line }}>
+              <T v="strong" style={{ fontSize: 18, lineHeight: 23, textAlign: "center" }}>
+                {x.value}
+              </T>
+              <T v="hint">{x.label}</T>
+            </View>
+          ))}
+        </View>
+        {hyd.packL ? (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: c.line, backgroundColor: tint(c.surface2, 0.46) }}>
+            <Icon name="drop" size={26} color={c.hue.blue} />
+            <View style={{ flex: 1, minWidth: 130 }}>
+              <T v="small">Water to carry (estimate)</T>
+              <T v="title" style={{ fontSize: 30, lineHeight: 34 }}>
+                {fmtLiterRange(hyd.packL[0], hyd.packL[1], 0)}
+              </T>
+            </View>
+            <View style={{ paddingVertical: 5, paddingHorizontal: 11, borderRadius: 999, backgroundColor: "#F2B760" }}>
+              <T v="small" color="#1C1305" style={{ fontSize: 12.5 }}>
+                A planning range, not an amount to drink
+              </T>
+            </View>
+          </View>
+        ) : null}
+      </View>
 
       <Section title="The route" lead="Start with the example from the specification, or put in your own numbers. This build has no map: distance and climb are what you enter.">
         <Chips

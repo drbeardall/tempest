@@ -33,8 +33,9 @@ import {
   uvBand,
 } from "../core";
 import type { ActivityKind, Coverage, Finding, GearItem } from "../core";
-import { ACTION_TONE, ActionTag, ActionTile, Btn, Callout, Chips, Fade, IconTile, LinkBtn, Note, Row, Section, T, Tag, Tile, cardStyle } from "../kit";
+import { ACTION_TONE, ActionTag, ActionTile, Btn, Callout, Chips, Fade, IconTile, LinkBtn, Note, Piece, Row, Section, T, Tag, Tile, cardStyle } from "../kit";
 import { SCENES } from "../scenes";
+import type { PieceKey } from "../scenes";
 import { NotLiveNote } from "../sheets";
 import { useStore } from "../store";
 import { FONT, tint, toneColors } from "../theme";
@@ -52,7 +53,7 @@ function greetingFor(hour: number): string {
 
 /** The top of Today: the painted scene that matches the sky at the hour shown, with the place and the forecast on it. */
 function Hero({ topInset }: { topInset: number }) {
-  const { today, place, saved, worldStatus, world, scale, open, c } = useStore();
+  const { today, place, saved, worldStatus, world, scale, open } = useStore();
   const { width, height } = useWindowDimensions();
   const heroH = Math.round(Math.min(Math.max(height * 0.5, 330), 460)) + topInset;
   const units = saved.prefs.units;
@@ -72,9 +73,8 @@ function Hero({ topInset }: { topInset: number }) {
   return (
     <View style={{ height: heroH, backgroundColor: "#0A1826", overflow: "hidden" }}>
       <Image source={SCENES[key]} resizeMode="cover" alt={pick.alt} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }, mirrored ? { transform: [{ scaleX: -1 }] } : null]} />
-      {pick.grade !== "none" ? <View style={[StyleSheet.absoluteFill, { backgroundColor: GRADE_TINT[pick.grade] }]} /> : null}
       <Fade from="rgba(4,12,20,0.34)" to="rgba(4,12,20,0)" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 110 + topInset }} />
-      <Fade from={tint(c.bg, 0)} to={c.bg} start={0.2} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: heroH * 0.66 }} />
+      <Fade from="rgba(4,12,20,0)" to="rgba(4,12,20,0.7)" start={0.15} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: heroH * 0.62 }} />
       <View style={{ position: "absolute", left: 20, right: 20, bottom: 26, gap: 2 }}>
         <Text style={[{ fontFamily: wide ? FONT.bold : FONT.semi, fontSize: (wide ? 34 : 16) * scale, color: "rgba(255,255,255,0.94)" }, shadow]}>{greeting}</Text>
         <Pressable onPress={() => open({ kind: "place" })} accessibilityRole="button" accessibilityLabel={`Place: ${place.name}. Change place`} style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, alignSelf: "flex-start" }}>
@@ -84,13 +84,13 @@ function Hero({ topInset }: { topInset: number }) {
           <Icon name="chevron-down" size={15} color="#FFFFFF" />
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 14 }}>
-          <Text accessibilityLabel={`${fmtTemp(h.tempC, units, true)}, ${h.condition.label}`} style={[{ fontFamily: FONT.bold, fontSize: 86, lineHeight: 88, letterSpacing: -3.5, color: "#FFFFFF", fontVariant: ["tabular-nums"] }, shadow]}>
+          <Text accessibilityLabel={`${fmtTemp(h.tempC, units, true)}, ${h.condition.label}`} style={[{ fontFamily: FONT.head, fontSize: 84, lineHeight: 88, letterSpacing: -4, color: "#FFFFFF", fontVariant: ["tabular-nums"] }, shadow]}>
             {fmtTemp(h.tempC, units)}
           </Text>
           <View style={{ gap: 3, paddingBottom: 12, flexShrink: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Icon name={h.condition.icon} size={24} color="#FFD98A" />
-              <Text style={[{ fontFamily: FONT.semi, fontSize: 19 * scale, color: "#FFFFFF", flexShrink: 1 }, shadow]}>{world.weather ? h.condition.label : "Forecast unavailable"}</Text>
+              <Text style={[{ fontFamily: FONT.headSemi, fontSize: 18.5 * scale, color: "#FFFFFF", flexShrink: 1 }, shadow]}>{world.weather ? h.condition.label : "Forecast unavailable"}</Text>
             </View>
             <Text style={[{ fontFamily: FONT.semi, fontSize: 15 * scale, color: "#FFFFFF" }, shadow]}>
               High {fmtTemp(h.highC, units)}   Low {fmtTemp(h.lowC, units)}
@@ -113,9 +113,6 @@ function Hero({ topInset }: { topInset: number }) {
     </View>
   );
 }
-
-/** The picture is toned to the hour and the sky: darker and bluer at night, greyer under cloud, paler in fog. */
-const GRADE_TINT = { night: "rgba(10,22,58,0.56)", cloud: "rgba(70,84,100,0.5)", fog: "rgba(206,214,218,0.42)" } as const;
 
 const AQI_TILE_TONE: Record<string, Tone | undefined> = { good: undefined, moderate: "notice", usg: "caution", unhealthy: "danger", "very-unhealthy": "danger", hazardous: "danger" };
 
@@ -179,7 +176,7 @@ function Tiles() {
  * Every line comes from a rule that is shown in full further down, and tapping a line opens its reasons.
  */
 function TodayPlan() {
-  const { today, place, world, saved, open, c } = useStore();
+  const { today, place, world, saved, open, c, dark } = useStore();
   const units = saved.prefs.units;
   const groups = today.clothingGroups;
   const lead = today.lead && ACTION_RANK[today.lead.action] >= ACTION_RANK["extra-caution"] ? today.lead : null;
@@ -190,11 +187,12 @@ function TodayPlan() {
   const shoes = groups?.wear.find((i) => i.icon === "shoe" || i.icon === "boot");
   const wear = groups?.wear.filter((i) => i !== shoes && i !== umbrella) ?? [];
   const carry = groups?.carry.filter((i) => i !== umbrella) ?? [];
-  const rows: { icon: string; title: string; text: string; item?: GearItem }[] = [];
-  if (wear.length) rows.push({ icon: "coat", title: "Wear", text: names(wear, 3), item: wear[0] });
-  if (groups) rows.push({ icon: "umbrella", title: "Umbrella", text: umbrella ? (umbrellaOn ? `Bring it. ${umbrella.reason}` : `Leave it. ${umbrella.reason}`) : "Not needed in the hours ahead", item: umbrella });
-  if (shoes) rows.push({ icon: shoes.icon, title: "Shoes", text: shoes.label, item: shoes });
-  if (carry.length) rows.push({ icon: "bag", title: "Carry", text: names(carry, 3), item: carry[0] });
+  // each row wears the picture the design boards give it; the light theme, where those would wash out, keeps the drawn icon
+  const rows: { icon: string; pic: PieceKey; title: string; text: string; item?: GearItem }[] = [];
+  if (wear.length) rows.push({ icon: "coat", pic: "item-wear", title: "Wear", text: names(wear, 3), item: wear[0] });
+  if (groups) rows.push({ icon: "umbrella", pic: "item-umbrella", title: "Umbrella", text: umbrella ? (umbrellaOn ? `Bring it. ${umbrella.reason}` : `Leave it. ${umbrella.reason}`) : "Not needed in the hours ahead", item: umbrella });
+  if (shoes) rows.push({ icon: shoes.icon, pic: "item-shoes", title: "Shoes", text: shoes.label, item: shoes });
+  if (carry.length) rows.push({ icon: "bag", pic: "item-carry", title: "Carry", text: names(carry, 3), item: carry[0] });
   const sun = today.sunToday?.windows[0] ?? today.sunTomorrow?.windows[0] ?? null;
   const rain = today.ribbon[0]?.precipProb ?? null;
   const day = sun ? relativeDay(sun.start, world.now, place.zone) : "";
@@ -222,7 +220,7 @@ function TodayPlan() {
         <View style={{ gap: 8 }}>
           {rows.map((r) => (
             <Pressable key={r.title} disabled={!r.item} onPress={() => (r.item ? open({ kind: "item", item: r.item }) : undefined)} accessibilityRole="button" accessibilityLabel={`${r.title}: ${r.text}`} style={[styles.planRow, { borderColor: c.line, backgroundColor: tint(c.surface2, 0.46) }]}>
-              <IconTile icon={r.icon} hue="gold" size={26} box={48} />
+              {dark ? <Piece name={r.pic} size={52} /> : <IconTile icon={r.icon} hue="gold" size={26} box={48} />}
               <View style={{ flex: 1 }}>
                 <T v="strong" style={{ fontSize: 16.5 }}>
                   {r.title}
@@ -258,14 +256,14 @@ function QuickActions() {
   return (
     <View style={{ gap: 9 }} accessibilityLabel="Go to">
       <View style={styles.tileRow}>
-        <ActionTile icon="plan" hue="teal" label="Plan a route" sub="Time, water, packing" onPress={() => go("plan")} />
-        <ActionTile icon="heart" hue="violet" label="Health check-in" sub="How you feel today" onPress={() => go("health")} />
-        <ActionTile icon="guard" hue="green" label="Alerts and air" sub="Coast, water, smoke" onPress={() => go("guard")} />
+        <ActionTile icon="plan" badge="badge-plan" hue="green" label="Plan a route" sub="Time, water, packing" onPress={() => go("plan")} />
+        <ActionTile icon="heart" badge="badge-health" hue="coral" label={"Health check\u2011in"} sub="How you feel today" onPress={() => go("health")} />
+        <ActionTile icon="guard" badge="badge-guard" hue="teal" label="Alerts and air" sub="Coast, water, smoke" onPress={() => go("guard")} />
       </View>
       <View style={styles.tileRow}>
-        <ActionTile icon="compass" hue="blue" label="Navigate" sub="Compass, lost mode" onPress={() => go("navigate")} />
-        <ActionTile icon="guide" hue="gold" label="Ask the Guide" sub="Answers with sources" onPress={() => go("guide")} />
-        <ActionTile icon="phone" hue="coral" label="Emergency" sub="911 and first steps" onPress={() => open({ kind: "help" })} />
+        <ActionTile icon="compass" badge="badge-navigate" hue="gold" label="Navigate" sub="Compass, lost mode" onPress={() => go("navigate")} />
+        <ActionTile icon="guide" badge="badge-guide" hue="blue" label="Ask the Guide" sub="Answers with sources" onPress={() => go("guide")} />
+        <ActionTile icon="phone" badge="badge-help" hue="coral" label="Emergency" sub="911 and first steps" onPress={() => open({ kind: "help" })} />
       </View>
     </View>
   );
@@ -312,7 +310,7 @@ function Ribbon() {
               style={[styles.hour, { backgroundColor: on ? c.surface2 : "transparent", borderColor: on ? c.accent : "transparent" }]}
             >
               <View style={{ height: 2, alignSelf: "stretch", marginHorizontal: 2, borderRadius: 2, backgroundColor: day ? c.sun : c.line, opacity: day ? 0.75 : 1 }} />
-              <Text style={{ fontFamily: FONT.semi, fontSize: 11.5 * scale, color: lp.hour === 0 && i > 0 ? c.accent : on ? c.ink : c.ink2 }}>{i === 0 ? "Now" : lp.hour === 0 ? fmtWeekday(p.t, zone) : fmtHour(p.t, zone)}</Text>
+              <Text style={{ fontFamily: FONT.semi, fontSize: 12 * scale, color: lp.hour === 0 && i > 0 ? c.accent : on ? c.ink : c.ink2 }}>{i === 0 ? "Now" : lp.hour === 0 ? fmtWeekday(p.t, zone) : fmtHour(p.t, zone)}</Text>
               <Icon name={conditionIcon(p.code, day)} size={20} color={on ? c.ink : c.ink2} />
               <Text style={{ fontFamily: FONT.semi, fontSize: 14 * scale, color: c.ink }}>{fmtTemp(p.tempC, units)}</Text>
               <View style={{ height: 18, justifyContent: "flex-end" }}>
@@ -429,13 +427,13 @@ function Outfit() {
   const first = today.outingHours[0];
   const last = today.outingHours[today.outingHours.length - 1];
   const span = first && last ? `${relativeDay(first.t, world.now, place.zone)} ${fmtHourRange(first.t, last.t + HOUR, place.zone)}` : null;
-  const group = (title: string, items: GearItem[], color: string) =>
+  const group = (title: string, items: GearItem[], off = false) =>
     items.length ? (
       <View style={{ gap: 2 }}>
         <T v="label">{title}</T>
         {items.map((i, n) => (
           <Pressable key={i.id} onPress={() => open({ kind: "item", item: i })} accessibilityRole="button" style={[styles.gear, { borderTopColor: c.line, borderTopWidth: n ? StyleSheet.hairlineWidth : 0 }]}>
-            <Icon name={i.icon} size={22} color={color} />
+            <IconTile icon={i.icon} hue="gold" box={40} off={off} />
             <View style={{ flex: 1, gap: 2 }}>
               <T v="strong">{i.label}</T>
               <T v="small">{i.reason}</T>
@@ -455,10 +453,10 @@ function Outfit() {
               <Art picture={picture} style={{ width: "100%", aspectRatio: picture.width / picture.height }} />
             </View>
           ) : null}
-          {group("Wear", groups.wear, c.accent)}
-          {group("Carry", groups.carry, c.sun)}
-          {group("Optional", groups.optional, c.ink3)}
-          {group("Leave behind", groups.skip, c.ink3)}
+          {group("Wear", groups.wear)}
+          {group("Carry", groups.carry)}
+          {group("Optional", groups.optional)}
+          {group("Leave behind", groups.skip, true)}
           {plan.returnNote ? <Note>{plan.returnNote}</Note> : null}
           {plan.notes.map((n) => (
             <Note key={n}>{n}</Note>
@@ -646,5 +644,5 @@ const styles = StyleSheet.create({
   hour: { width: 54, alignItems: "center", gap: 5, paddingBottom: 6, borderRadius: 12, borderWidth: 1.5 },
   tray: { borderRadius: 14, borderWidth: 1, padding: 15, gap: 10 },
   trayItem: { flexDirection: "row", alignItems: "center", gap: 11, padding: 11, borderRadius: 10 },
-  gear: { flexDirection: "row", gap: 11, paddingVertical: 9, alignItems: "flex-start" },
+  gear: { flexDirection: "row", gap: 12, paddingVertical: 9, alignItems: "center" },
 });

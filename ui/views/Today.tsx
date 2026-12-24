@@ -2,11 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+  OUTFIT_DARK,
+  OUTFIT_LIGHT,
+  outfitFigure,
+  outfitFromPlan,
   ACTION_RANK,
   ACTIVITY_PRESETS,
   HOUR,
-  OUTFIT_DARK,
-  OUTFIT_LIGHT,
   alertState,
   aqiCategory,
   eventMeta,
@@ -19,8 +21,6 @@ import {
   localParts,
   maxOf,
   moonPhase,
-  outfitFigure,
-  outfitFromPlan,
   relativeDay,
   scenePhoto,
   skyScene,
@@ -30,7 +30,7 @@ import {
 } from "../core.ts";
 import type { ActivityKind, Coverage, Finding, GearItem } from "../core.ts";
 import { Ribbon, WeekAhead } from "../charts.tsx";
-import { ActionTag, ACTION_TONE, ActionTile, Button, Callout, Chips, IconTile, Row, Scene, Section, SourceNote, Tile, ToneTag } from "../kit.tsx";
+import { ActionTag, ACTION_TONE, ActionTile, Button, Callout, Chips, IconTile, Piece, Row, Scene, Section, SourceNote, Tile, ToneTag } from "../kit.tsx";
 import type { Tone } from "../kit.tsx";
 import { NotLiveNote } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
@@ -163,10 +163,9 @@ export function Hero() {
   const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
   const greeting = `${greetingFor(localParts(world.now, place.zone).hour)}${saved.name ? `, ${saved.name}` : ""}`;
   return (
-    <div className="vy-hero" ref={ref} data-scene={pick.key} data-grade={pick.grade}>
+    <div className="vy-hero" ref={ref} data-scene={pick.key}>
       {scene ? <Art picture={scene} className="vy-hero-art" decorative /> : null}
       <Scene name={pick.key} wide={pick.wide} alt={pick.alt} className="vy-hero-img" onReady={() => setPainted(true)} />
-      <div className="vy-hero-tint" />
       {pick.fall !== "none" ? <Fall kind={pick.fall} /> : null}
       {pick.flash ? <div className="vy-flash" aria-hidden="true" /> : null}
       <div className="vy-hero-scrim" />
@@ -362,7 +361,7 @@ function Tiles() {
  * Every line comes from a rule that is shown in full further down, and tapping a line opens its reasons.
  */
 function TodayPlan() {
-  const { today, place, world, saved, open } = useStore();
+  const { today, place, world, saved, open, theme } = useStore();
   const units = saved.prefs.units;
   const groups = today.clothingGroups;
   const lead = today.lead && ACTION_RANK[today.lead.action] >= ACTION_RANK["extra-caution"] ? today.lead : null;
@@ -373,11 +372,12 @@ function TodayPlan() {
   const shoes = groups?.wear.find((i) => i.icon === "shoe" || i.icon === "boot");
   const wear = groups?.wear.filter((i) => i !== shoes && i !== umbrella) ?? [];
   const carry = groups?.carry.filter((i) => i !== umbrella) ?? [];
-  const rows: { icon: string; title: string; text: string; item?: GearItem }[] = [];
-  if (wear.length) rows.push({ icon: "coat", title: "Wear", text: names(wear, 3), item: wear[0] });
-  if (groups) rows.push({ icon: "umbrella", title: "Umbrella", text: umbrella ? (umbrellaOn ? `Bring it. ${umbrella.reason}` : `Leave it. ${umbrella.reason}`) : "Not needed in the hours ahead", item: umbrella });
-  if (shoes) rows.push({ icon: shoes.icon, title: "Shoes", text: shoes.label, item: shoes });
-  if (carry.length) rows.push({ icon: "bag", title: "Carry", text: names(carry, 3), item: carry[0] });
+  // each row wears the picture the design boards give it; the light theme, where those would wash out, keeps the drawn icon
+  const rows: { icon: string; pic: string; title: string; text: string; item?: GearItem }[] = [];
+  if (wear.length) rows.push({ icon: "coat", pic: "item-wear", title: "Wear", text: names(wear, 3), item: wear[0] });
+  if (groups) rows.push({ icon: "umbrella", pic: "item-umbrella", title: "Umbrella", text: umbrella ? (umbrellaOn ? `Bring it. ${umbrella.reason}` : `Leave it. ${umbrella.reason}`) : "Not needed in the hours ahead", item: umbrella });
+  if (shoes) rows.push({ icon: shoes.icon, pic: "item-shoes", title: "Shoes", text: shoes.label, item: shoes });
+  if (carry.length) rows.push({ icon: "bag", pic: "item-carry", title: "Carry", text: names(carry, 3), item: carry[0] });
   const sun = today.sunToday?.windows[0] ?? today.sunTomorrow?.windows[0] ?? null;
   const rain = today.ribbon[0]?.precipProb ?? null;
   return (
@@ -394,8 +394,14 @@ function TodayPlan() {
           {rows.map((r) => (
             <li key={r.title}>
               <button type="button" onClick={() => (r.item ? open({ kind: "item", item: r.item }) : undefined)} disabled={!r.item}>
-                <IconTile icon={r.icon} hue="gold" size={26} />
-                <span>
+                {theme === "dark" ? (
+                  <span className="vy-rowpic" aria-hidden="true">
+                    <Piece name={r.pic} size={46} />
+                  </span>
+                ) : (
+                  <IconTile icon={r.icon} hue="gold" size={26} />
+                )}
+                <span className="vy-rowtext">
                   <strong>{r.title}</strong>
                   <small>{r.text}</small>
                 </span>
@@ -432,12 +438,12 @@ function QuickActions() {
   const { go, open } = useStore();
   return (
     <div className="vy-acts" role="group" aria-label="Go to">
-      <ActionTile icon="plan" hue="teal" label="Plan a route" sub="Time, water, packing" onClick={() => go("plan")} />
-      <ActionTile icon="heart" hue="violet" label="Health check-in" sub="How you feel today" onClick={() => go("health")} />
-      <ActionTile icon="guard" hue="green" label="Alerts and air" sub="Coast, water, smoke" onClick={() => go("guard")} />
-      <ActionTile icon="compass" hue="blue" label="Navigate" sub="Compass, lost mode" onClick={() => go("navigate")} />
-      <ActionTile icon="guide" hue="gold" label="Ask the Guide" sub="Answers with sources" onClick={() => go("guide")} />
-      <ActionTile icon="phone" hue="coral" label="Emergency" sub="911 and first steps" onClick={() => open({ kind: "help" })} />
+      <ActionTile icon="plan" badge="badge-plan" hue="green" label="Plan a route" sub="Time, water, packing" onClick={() => go("plan")} />
+      <ActionTile icon="heart" badge="badge-health" hue="coral" label={"Health check\u2011in"} sub="How you feel today" onClick={() => go("health")} />
+      <ActionTile icon="guard" badge="badge-guard" hue="teal" label="Alerts and air" sub="Coast, water, smoke" onClick={() => go("guard")} />
+      <ActionTile icon="compass" badge="badge-navigate" hue="gold" label="Navigate" sub="Compass, lost mode" onClick={() => go("navigate")} />
+      <ActionTile icon="guide" badge="badge-guide" hue="blue" label="Ask the Guide" sub="Answers with sources" onClick={() => go("guide")} />
+      <ActionTile icon="phone" badge="badge-help" hue="coral" label="Emergency" sub="911 and first steps" onClick={() => open({ kind: "help" })} />
     </div>
   );
 }
@@ -468,7 +474,7 @@ function Outfit() {
           {items.map((i) => (
             <li key={i.id}>
               <button type="button" onClick={() => open({ kind: "item", item: i })}>
-                <Icon name={i.icon} size={22} />
+                <IconTile icon={i.icon} hue="gold" off={cls === "is-skip"} />
                 <span>
                   <strong>{i.label}</strong>
                   <small>{i.reason}</small>
