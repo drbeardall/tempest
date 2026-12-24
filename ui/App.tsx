@@ -6,13 +6,13 @@
  */
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
-import { MARK_ON_DARK, MARK_ON_LIGHT, brandMark, scenePhoto } from "./core.ts";
+import { scenePhoto } from "./core.ts";
 import { PageHead } from "./kit.tsx";
 import type { Host } from "./host.ts";
 import { Sheets } from "./sheets.tsx";
 import { StoreProvider, useStore } from "./store.tsx";
 import type { Route } from "./store.tsx";
-import { Art, Icon } from "./svg.tsx";
+import { Icon } from "./svg.tsx";
 import Guard from "./views/Guard.tsx";
 import Guide from "./views/Guide.tsx";
 import Health from "./views/Health.tsx";
@@ -35,10 +35,11 @@ const TABS: { route: Route; label: string; icon: string }[] = [
   { route: "health", label: "Health", icon: "health" },
 ];
 
+/** The owner's app icon, used as the mark beside the wordmark. */
 function Mark({ size = 30 }: { size?: number }) {
-  const { theme } = useStore();
-  const picture = useMemo(() => brandMark(theme === "dark" ? MARK_ON_DARK : MARK_ON_LIGHT), [theme]);
-  return <Art picture={picture} decorative style={{ width: size, height: size }} />;
+  const { host } = useStore();
+  // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
+  return <img className="vy-mark" src={host.asset("scenes/icon.webp")} alt="" width={size} height={size} draggable={false} />;
 }
 
 function TopBar({ brand }: { brand: BrandText }) {
@@ -119,21 +120,29 @@ function TabBar() {
 function Head() {
   const { route, place, today } = useStore();
   const sky = today.sky;
-  const current = useMemo(
-    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze }).key,
-    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze],
+  const now = useMemo(
+    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze, waveM: sky.waveM }),
+    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.waveM],
   );
   switch (route) {
     case "plan":
-      return <PageHead title="Trail planner" lead="Time, daylight, water to carry and a packing list for one outing." scene="trail" icon="plan" />;
+      return <PageHead title="Trail planner" lead="Time, daylight, water to carry and a packing list for one outing." scene="trail-peak" icon="plan" />;
     case "guard":
-      return <PageHead title="Safety and alerts" lead={`Official alerts, air, water${place.coastal ? ", the coast" : ""} and home, each on its own. Showing ${place.name}.`} scene={current} icon="guard" />;
+      return (
+        <PageHead
+          title="Safety and alerts"
+          lead={`Official alerts, air, water${place.coastal ? ", the coast" : ""} and home, each on its own. Showing ${place.name}.`}
+          scene={now.key === "hiker-ridge" ? "rock-valley" : now.wide}
+          grade={now.grade}
+          icon="guard"
+        />
+      );
     case "navigate":
-      return <PageHead title="Navigate" lead="A compass, your position, and what to do if you are not sure where you are." scene="valley-night" icon="compass" />;
+      return <PageHead title="Navigate" lead="A compass, your position, and what to do if you are not sure where you are." scene="range" icon="compass" />;
     case "health":
-      return <PageHead title="My health check-in" lead="How you feel and your own readings, kept on this device." scene="valley-day" icon="heart" />;
+      return <PageHead title="My health check-in" lead="How you feel and your own readings, kept on this device." scene="sunset-hood" icon="heart" />;
     case "guide":
-      return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene="brand" icon="guide" />;
+      return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene="hiker-tall" icon="guide" />;
     case "more":
       return <PageHead title="Settings and sources" lead="Appearance, your data, and the evidence behind every rule." icon="sliders" hue="teal" />;
     default:
@@ -163,7 +172,7 @@ function View() {
 
 function Shell({ brand }: { brand: BrandText }) {
   const { theme, reducedMotion, route, host } = useStore();
-  const backdrop = { "--vy-brand-img": `url("${host.asset("scenes/brand.webp")}")` } as CSSProperties;
+  const backdrop = { "--vy-brand-img": `url("${host.asset("scenes/hiker-tall.webp")}")` } as CSSProperties;
   return (
     <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route={route} style={backdrop}>
       <a className="vy-skip" href="#vy-main">

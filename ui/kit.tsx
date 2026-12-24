@@ -319,18 +319,18 @@ export function KeyValue({ rows }: { rows: { label: string; value: ReactNode }[]
 
 
 /**
- * A painted scene from public/scenes. It fades in once it has loaded, over whatever
- * is behind it, and steps aside if it cannot load. Pass `alt` only where the picture
- * says something the words beside it do not.
+ * One of the pictures in public/scenes. It fades in once it has loaded, over whatever
+ * is behind it, and steps aside if it cannot load. `wide` names a second picture for
+ * wide frames. Pass `alt` only where the picture says something the words beside it do not.
  */
-export function Scene({ name, alt = "", className, position, onReady }: { name: SceneKey; alt?: string; className?: string; position?: string; onReady?: () => void }) {
+export function Scene({ name, wide, alt = "", className, position, onReady }: { name: SceneKey; wide?: SceneKey; alt?: string; className?: string; position?: string; onReady?: () => void }) {
   const { host } = useStore();
   const [state, setState] = useState<"loading" | "in" | "failed">("loading");
   if (state === "failed") return null;
-  return (
+  const img = (
     // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
     <img
-      className={`vy-scene${state === "in" ? " is-in" : ""}${className ? ` ${className}` : ""}`}
+      className={wide && wide !== name ? undefined : `vy-scene${state === "in" ? " is-in" : ""}${className ? ` ${className}` : ""}`}
       src={host.asset(`scenes/${name}.webp`)}
       alt={alt}
       decoding="async"
@@ -342,6 +342,13 @@ export function Scene({ name, alt = "", className, position, onReady }: { name: 
       }}
       onError={() => setState("failed")}
     />
+  );
+  if (!wide || wide === name) return img;
+  return (
+    <picture className={`vy-scene${state === "in" ? " is-in" : ""}${className ? ` ${className}` : ""}`}>
+      <source media="(min-width: 48rem)" srcSet={host.asset(`scenes/${wide}.webp`)} />
+      {img}
+    </picture>
   );
 }
 
@@ -357,9 +364,9 @@ export function IconTile({ icon, hue = "teal", size = 22 }: { icon: string; hue?
 }
 
 /** The picture and title at the top of a screen. */
-export function PageHead({ title, lead, scene, icon, hue = "gold", children }: { title: string; lead?: ReactNode; scene?: SceneKey; icon?: string; hue?: Hue; children?: ReactNode }) {
+export function PageHead({ title, lead, scene, icon, hue = "gold", grade, children }: { title: string; lead?: ReactNode; scene?: SceneKey; icon?: string; hue?: Hue; grade?: string; children?: ReactNode }) {
   return (
-    <header className={`vy-head${scene ? " has-scene" : ""}`} data-scene={scene}>
+    <header className={`vy-head${scene ? " has-scene" : ""}`} data-scene={scene} data-grade={grade}>
       {scene ? <Scene name={scene} className="vy-head-img" alt={SCENE_ALT[scene]} /> : null}
       <div className="vy-head-text">
         {icon ? <IconTile icon={icon} hue={hue} size={24} /> : null}

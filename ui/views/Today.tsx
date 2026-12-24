@@ -131,8 +131,8 @@ export function Hero() {
   const sky = today.sky;
   const moon = moonPhase(at).fraction;
   const pick = useMemo(
-    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze }),
-    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze],
+    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze, waveM: sky.waveM }),
+    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.waveM],
   );
   const scene = useMemo(
     () =>
@@ -163,11 +163,10 @@ export function Hero() {
   const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
   const greeting = `${greetingFor(localParts(world.now, place.zone).hour)}${saved.name ? `, ${saved.name}` : ""}`;
   return (
-    <div className="vy-hero" ref={ref} data-scene={pick.key}>
+    <div className="vy-hero" ref={ref} data-scene={pick.key} data-grade={pick.grade}>
       {scene ? <Art picture={scene} className="vy-hero-art" decorative /> : null}
-      <Scene name={pick.key} alt={pick.alt} className="vy-hero-img" onReady={() => setPainted(true)} />
-      {pick.dim ? <div className="vy-hero-dim" style={{ opacity: pick.dim }} /> : null}
-      {place.terrain !== "coast" ? <Scene name="fore" className="vy-hero-fore" /> : null}
+      <Scene name={pick.key} wide={pick.wide} alt={pick.alt} className="vy-hero-img" onReady={() => setPainted(true)} />
+      <div className="vy-hero-tint" />
       {pick.fall !== "none" ? <Fall kind={pick.fall} /> : null}
       {pick.flash ? <div className="vy-flash" aria-hidden="true" /> : null}
       <div className="vy-hero-scrim" />
@@ -358,42 +357,73 @@ function Tiles() {
   );
 }
 
-/** The short list: wear, carry, when, and what to watch. Each line comes from a rule shown in full further down. */
-function Recommendations() {
-  const { today, place, world, saved } = useStore();
+/**
+ * Today's plan, laid out as on the design boards: wear, umbrella, shoes, carry, then sun, wind and rain.
+ * Every line comes from a rule that is shown in full further down, and tapping a line opens its reasons.
+ */
+function TodayPlan() {
+  const { today, place, world, saved, open } = useStore();
+  const units = saved.prefs.units;
   const groups = today.clothingGroups;
-  const best = today.windows[0];
   const lead = today.lead && ACTION_RANK[today.lead.action] >= ACTION_RANK["extra-caution"] ? today.lead : null;
-  const preset = ACTIVITY_PRESETS[saved.outing.activity];
   const names = (items: GearItem[], n: number) => items.slice(0, n).map((i, k) => (k === 0 ? i.label : i.label.charAt(0).toLowerCase() + i.label.slice(1))).join(", ");
-  const lines: { icon: string; hue: "teal" | "gold" | "green" | "coral" | "blue"; label: string; text: string }[] = [];
-  if (groups?.wear.length) lines.push({ icon: "coat", hue: "teal", label: "Wear", text: names(groups.wear, 3) });
-  if (groups?.carry.length) lines.push({ icon: "bag", hue: "blue", label: "Carry", text: names(groups.carry, 3) });
-  lines.push(
-    best
-      ? { icon: "clock", hue: "green", label: `Best time for a ${preset.label.toLowerCase()}`, text: `${relativeDay(best.start, world.now, place.zone)} ${fmtHourRange(best.start, best.end, place.zone)}` }
-      : { icon: "clock", hue: "green", label: `Best time for a ${preset.label.toLowerCase()}`, text: world.weather ? "No comfortable stretch in the next 36 hours" : "No forecast to judge from" },
-  );
-  if (lead) lines.push({ icon: "alert", hue: "coral", label: "Watch for", text: lead.headline });
+  const every = groups ? [...groups.wear, ...groups.carry, ...groups.optional, ...groups.skip] : [];
+  const umbrella = every.find((i) => i.icon === "umbrella");
+  const umbrellaOn = Boolean(umbrella && groups && !groups.skip.includes(umbrella));
+  const shoes = groups?.wear.find((i) => i.icon === "shoe" || i.icon === "boot");
+  const wear = groups?.wear.filter((i) => i !== shoes && i !== umbrella) ?? [];
+  const carry = groups?.carry.filter((i) => i !== umbrella) ?? [];
+  const rows: { icon: string; title: string; text: string; item?: GearItem }[] = [];
+  if (wear.length) rows.push({ icon: "coat", title: "Wear", text: names(wear, 3), item: wear[0] });
+  if (groups) rows.push({ icon: "umbrella", title: "Umbrella", text: umbrella ? (umbrellaOn ? `Bring it. ${umbrella.reason}` : `Leave it. ${umbrella.reason}`) : "Not needed in the hours ahead", item: umbrella });
+  if (shoes) rows.push({ icon: shoes.icon, title: "Shoes", text: shoes.label, item: shoes });
+  if (carry.length) rows.push({ icon: "bag", title: "Carry", text: names(carry, 3), item: carry[0] });
+  const sun = today.sunToday?.windows[0] ?? today.sunTomorrow?.windows[0] ?? null;
+  const rain = today.ribbon[0]?.precipProb ?? null;
   return (
-    <section className="vy-card" aria-label="Today's recommendations">
+    <section className="vy-card" aria-label="Today's plan">
       <div className="vy-card-head">
         <IconTile icon="check" hue="teal" />
-        <h2>Today&apos;s recommendations</h2>
+        <div>
+          <h2>Today&apos;s plan</h2>
+          {lead ? <p className="vy-card-sub vy-plan-watch">Watch for: {lead.headline}</p> : <p className="vy-card-sub">From the forecast for the hours ahead.</p>}
+        </div>
       </div>
-      <ul className="vy-recs">
-        {lines.map((l) => (
-          <li key={l.label}>
-            <span className={`vy-rec-icon vy-hue-${l.hue}`}>
-              <Icon name={l.icon} size={22} />
-            </span>
-            <span>
-              <small>{l.label}</small>
-              <strong>{l.text}</strong>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {rows.length ? (
+        <ul className="vy-planrows">
+          {rows.map((r) => (
+            <li key={r.title}>
+              <button type="button" onClick={() => (r.item ? open({ kind: "item", item: r.item }) : undefined)} disabled={!r.item}>
+                <IconTile icon={r.icon} hue="gold" size={26} />
+                <span>
+                  <strong>{r.title}</strong>
+                  <small>{r.text}</small>
+                </span>
+                {r.item ? <Icon name="chevron-right" size={18} /> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="vy-muted">No clothing advice without a forecast. Dress for the coldest and wettest conditions you could plausibly meet.</p>
+      )}
+      <dl className="vy-stats3">
+        <div>
+          <Icon name="sun" size={22} />
+          <dt>Sun window</dt>
+          <dd>{sun ? `${relativeDay(sun.start, world.now, place.zone) === "Today" ? "" : `${relativeDay(sun.start, world.now, place.zone)} `}${fmtHourRange(sun.start, sun.end, place.zone)}` : today.sunToday?.missing ? "No data" : "None expected"}</dd>
+        </div>
+        <div>
+          <Icon name="wind" size={22} />
+          <dt>Wind</dt>
+          <dd>{today.hero.windKmh != null ? `${fmtSpeed(today.hero.windKmh, units)}${today.hero.gustKmh != null ? `, gusts ${Math.round(Number(fmtSpeed(today.hero.gustKmh, units).split(" ")[0]))}` : ""}` : "No data"}</dd>
+        </div>
+        <div>
+          <Icon name="drop" size={22} />
+          <dt>Rain chance</dt>
+          <dd>{rain != null ? `${Math.round(rain)}% this hour` : "No data"}</dd>
+        </div>
+      </dl>
     </section>
   );
 }
@@ -658,7 +688,7 @@ export default function Today() {
         </div>
         <div className="vy-col-b">
           <Slot n={3}>
-            <Recommendations />
+            <TodayPlan />
           </Slot>
           <Slot n={4}>
             <QuickActions />

@@ -410,8 +410,8 @@ html:has(.vy[data-theme="dark"]) body {
     /* a tall rail has room for the walker under the list */
     .vy[data-theme="dark"] .vy-rail {
       background:
-        linear-gradient(180deg, var(--bg) 0%, var(--bg) 60%, color-mix(in srgb, var(--bg) 34%, transparent) 82%, color-mix(in srgb, var(--bg) 72%, transparent) 100%),
-        var(--vy-brand-img, none) 27% 100% / auto 36% no-repeat,
+        linear-gradient(180deg, var(--bg) 0%, var(--bg) 58%, color-mix(in srgb, var(--bg) 20%, transparent) 80%, color-mix(in srgb, var(--bg) 55%, transparent) 100%),
+        var(--vy-brand-img, none) 50% 100% / 100% auto no-repeat,
         var(--bg);
     }
   }
@@ -510,8 +510,22 @@ html:has(.vy[data-theme="dark"]) body {
   -webkit-user-select: none;
   user-select: none;
 }
+picture.vy-scene img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: inherit;
+}
 .vy-scene.is-in {
   opacity: 1;
+}
+.vy-mark {
+  display: block;
+  border-radius: 24%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 2px 10px rgba(0, 0, 0, 0.4);
 }
 .vy-hero {
   position: relative;
@@ -523,8 +537,7 @@ html:has(.vy[data-theme="dark"]) body {
 }
 .vy-hero-art,
 .vy-hero-img,
-.vy-hero-fore,
-.vy-hero-dim,
+.vy-hero-tint,
 .vy-hero-scrim,
 .vy-flash {
   position: absolute;
@@ -536,20 +549,52 @@ html:has(.vy[data-theme="dark"]) body {
   display: block;
 }
 .vy-hero-img {
-  object-position: 22% 40%;
+  object-position: 50% 40%;
 }
-.vy-hero-fore {
-  display: none;
-  object-position: 0% 100%;
+.vy-hero-tint {
   pointer-events: none;
+  opacity: 0;
 }
-.vy-hero-dim {
-  background: #040c16;
+/* the walker faces the light; on a phone the picture is mirrored so the words do not cover him */
+@media (max-width: 47.99rem) {
+  .vy-hero[data-scene="hiker-ridge"] .vy-hero-img {
+    object-position: 26% 40%;
+  }
+  .vy-hero[data-scene="hiker-ridge"] .vy-hero-img img {
+    transform: scaleX(-1);
+  }
+}
+/* the picture is toned to the hour and the sky */
+[data-grade="night"] .vy-hero-img,
+.vy-head[data-grade="night"] .vy-head-img {
+  filter: brightness(0.7) saturate(0.7) hue-rotate(-14deg) contrast(1.06);
+}
+[data-grade="night"] .vy-hero-tint {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(34, 58, 128, 0.62), rgba(18, 34, 84, 0.5));
+  mix-blend-mode: multiply;
+}
+[data-grade="cloud"] .vy-hero-img,
+.vy-head[data-grade="cloud"] .vy-head-img {
+  filter: saturate(0.36) brightness(0.84) contrast(0.94);
+}
+[data-grade="cloud"] .vy-hero-tint {
+  opacity: 1;
+  background: rgba(118, 134, 150, 0.42);
+  mix-blend-mode: multiply;
+}
+[data-grade="fog"] .vy-hero-img,
+.vy-head[data-grade="fog"] .vy-head-img {
+  filter: saturate(0.4) brightness(1.02) contrast(0.78);
+}
+[data-grade="fog"] .vy-hero-tint {
+  opacity: 1;
+  background: rgba(206, 214, 218, 0.34);
 }
 .vy-hero-scrim {
   background:
-    linear-gradient(180deg, rgba(4, 12, 20, 0.34) 0%, rgba(4, 12, 20, 0) 24%, rgba(4, 12, 20, 0) 40%, rgba(4, 12, 20, 0.62) 80%, var(--bg) 100%),
-    linear-gradient(90deg, rgba(4, 12, 20, 0.46), rgba(4, 12, 20, 0) 66%);
+    linear-gradient(180deg, rgba(4, 12, 20, 0.3) 0%, rgba(4, 12, 20, 0) 22%, rgba(4, 12, 20, 0) 38%, rgba(4, 12, 20, 0.66) 80%, var(--bg) 100%),
+    linear-gradient(90deg, rgba(4, 12, 20, 0.5), rgba(4, 12, 20, 0) 62%);
 }
 .vy-hero-text {
   position: absolute;
@@ -635,22 +680,6 @@ html:has(.vy[data-theme="dark"]) body {
   font-weight: 600;
   text-shadow: none;
 }
-/* the walker's ledge takes the light of the scene behind it */
-.vy-hero[data-scene*="night"] .vy-hero-fore {
-  filter: brightness(0.5) saturate(0.6) hue-rotate(-12deg);
-}
-.vy-hero[data-scene$="cloudy"] .vy-hero-fore,
-.vy-hero[data-scene$="rain"] .vy-hero-fore,
-.vy-hero[data-scene$="fog"] .vy-hero-fore,
-.vy-hero[data-scene$="snow"] .vy-hero-fore {
-  filter: brightness(0.7) saturate(0.66);
-}
-.vy-hero[data-scene$="smoke"] .vy-hero-fore {
-  filter: brightness(0.58) sepia(0.4) saturate(0.9);
-}
-.vy-hero[data-scene$="day"] .vy-hero-fore {
-  filter: brightness(1.12) saturate(0.95);
-}
 /* rain and snow fall over the still picture */
 .vy-fall {
   position: absolute;
@@ -723,15 +752,17 @@ html:has(.vy[data-theme="dark"]) body {
   .vy-hero {
     height: clamp(23rem, 50svh, 31rem);
   }
-  .vy-hero-fore {
-    display: block;
-  }
   .vy-hero-img {
     object-position: 50% 44%;
   }
-  .vy-hero:has(.vy-hero-fore) .vy-hero-text {
-    left: 46%;
+  .vy-hero-text {
     padding-bottom: 2.6rem;
+    max-width: 34rem;
+  }
+  .vy-hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(4, 12, 20, 0.3) 0%, rgba(4, 12, 20, 0) 24%, rgba(4, 12, 20, 0) 44%, rgba(4, 12, 20, 0.6) 82%, var(--bg) 100%),
+      linear-gradient(90deg, rgba(4, 12, 20, 0.78) 0%, rgba(4, 12, 20, 0.5) 26%, rgba(4, 12, 20, 0) 52%);
   }
   .vy-hero-greet {
     font: 700 2.3rem/1.1 var(--f-ui);
@@ -1202,33 +1233,80 @@ button.vy-tile:hover,
   color: var(--ink-2);
 }
 
-/* the short list */
-.vy-recs {
+/* today's plan: one row a thing, then three readings, as on the boards */
+.vy-planrows {
   list-style: none;
   display: grid;
+  gap: 0.5rem;
 }
-.vy-recs li {
+.vy-planrows button {
   display: flex;
+  width: 100%;
   gap: 0.85rem;
   align-items: center;
-  padding: 0.65rem 0;
-  border-top: 1px solid var(--line);
+  padding: 0.6rem 0.7rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-2) 46%, transparent);
+  border: 1px solid var(--line);
 }
-.vy-recs li:first-child {
-  border-top: 0;
-  padding-top: 0.1rem;
+.vy-planrows button:disabled {
+  cursor: default;
 }
-.vy-rec-icon {
-  flex: none;
-  color: var(--hue);
+.vy-planrows button:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--gold) 50%, transparent);
 }
-.vy-recs li > span:last-child {
+.vy-planrows button > span:not(.vy-itile) {
+  flex: 1;
   min-width: 0;
   display: grid;
+  gap: 0.05rem;
 }
-.vy-recs small {
-  font-size: 0.78rem;
+.vy-planrows .vy-itile {
+  width: 3rem;
+  height: 3rem;
+}
+.vy-planrows strong {
+  font-size: 1.02rem;
+}
+.vy-planrows small {
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+.vy-planrows button > .vy-icon:last-child {
   color: var(--ink-3);
+}
+.vy-plan-watch {
+  color: var(--caution);
+  font-weight: 600;
+}
+.vy-stats3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0.1rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+.vy-stats3 > div {
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  padding: 0 0.3rem;
+  text-align: center;
+}
+.vy-stats3 > div + div {
+  border-left: 1px solid var(--line);
+}
+.vy-stats3 .vy-icon {
+  color: var(--gold);
+}
+.vy-stats3 dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.vy-stats3 dd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
 }
 
 /* the picture and title at the top of a screen */
@@ -1255,11 +1333,14 @@ button.vy-tile:hover,
   z-index: -2;
   object-position: 50% 46%;
 }
-.vy-head[data-scene="brand"] .vy-head-img {
-  object-position: 20% 62%;
+.vy-head[data-scene="hiker-tall"] .vy-head-img {
+  object-position: 50% 6%;
 }
-.vy-head[data-scene="trail"] .vy-head-img {
-  object-position: 50% 58%;
+.vy-head[data-scene="trail-peak"] .vy-head-img {
+  object-position: 50% 38%;
+}
+.vy-head[data-scene="rock-valley"] .vy-head-img {
+  object-position: 50% 30%;
 }
 .vy-head.has-scene::after {
   content: "";

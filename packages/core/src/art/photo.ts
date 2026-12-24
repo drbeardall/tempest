@@ -1,98 +1,67 @@
 /**
- * Which painted scene stands behind the forecast.
+ * Which picture stands behind the forecast.
  *
- * The pictures in public/scenes are painted by scripts/paint_scenes.py: the same
- * valley and the same headland under different skies. This picks the one that
- * matches the sky at the hour shown, so the first thing on screen is a picture of
- * the conditions and not a mood board. It is decoration with a job: night looks
- * like night, smoke looks like smoke. It never stands in for the numbers.
+ * The pictures in public/scenes are the owner's own concept art: the artwork cut out
+ * of the design boards in design/reference and enlarged (scripts/build_reference_art.py).
+ * They are art, not a camera. So the picture is treated the way the sky is: at night it
+ * is darkened and cooled, under cloud it is greyed, in fog it is washed out, and rain or
+ * snow falls across it. Smoke and the coast have pictures of their own. The words and
+ * numbers on top always carry the actual conditions; the picture never stands in for them.
  */
 import type { SceneParams } from "./sky.ts";
 
-export const SCENE_KEYS = [
-  "valley-golden",
-  "valley-day",
-  "valley-cloudy",
-  "valley-rain",
-  "valley-night",
-  "valley-night-cloud",
-  "valley-snow",
-  "valley-fog",
-  "valley-smoke",
-  "coast-golden",
-  "coast-day",
-  "coast-cloudy",
-  "coast-night",
-  "coast-night-cloud",
-  "trail",
-  "wave",
-  "wave-storm",
-  "brand",
-  "fore",
-] as const;
+export const SCENE_KEYS = ["hiker-ridge", "hiker-hood", "hiker-tall", "sunset-hood", "trail-peak", "wave-curl", "wave-rocks", "smoke-forest", "smoke-ridge", "rock-valley", "range"] as const;
 export type SceneKey = (typeof SCENE_KEYS)[number];
 
+/** How the picture is toned to match the hour and the sky. */
+export type SceneGrade = "none" | "night" | "cloud" | "fog";
+
 export interface ScenePick {
+  /** The picture for a tall or square frame, such as a phone. */
   key: SceneKey;
+  /** The picture for a wide frame, such as a tablet or a desktop window. */
+  wide: SceneKey;
+  grade: SceneGrade;
   /** Live precipitation to draw over the still picture. */
   fall: "none" | "rain" | "snow";
   /** Lightning in the forecast for this hour. */
   flash: boolean;
-  /** Extra darkening, 0–0.6, for twilight under cloud and for snow or smoke after dark. */
-  dim: number;
   alt: string;
 }
 
 export const SCENE_ALT: Record<SceneKey, string> = {
-  "valley-golden": "Painting: a low sun on the far range, a snow-capped peak, mist between forested ridges and a river in the valley.",
-  "valley-day": "Painting: a snow-capped peak under a blue sky with fair-weather cloud, forested ridges and a river below.",
-  "valley-cloudy": "Painting: grey cloud over the peak and the valley, mist lying between the ridges.",
-  "valley-rain": "Painting: dark rain cloud over the valley, with curtains of rain across the ridges.",
-  "valley-night": "Painting: a clear night with stars and a crescent moon over the peak, town lights in the valley.",
-  "valley-night-cloud": "Painting: a cloudy night over the peak, the moon behind cloud and town lights glowing in the valley.",
-  "valley-snow": "Painting: snow falling on a white valley, dark firs and a pale peak.",
-  "valley-fog": "Painting: fog filling the valley, the ridges fading into it under a pale sun.",
-  "valley-smoke": "Painting: wildfire smoke turning the sky orange, a dim red sun over hazy ridges.",
-  "coast-golden": "Painting: the sun setting into the sea, sea stacks, a lighthouse on the headland and a wave breaking onto wet sand.",
-  "coast-day": "Painting: a bright day at the coast, a lighthouse on the headland and a green wave breaking.",
-  "coast-cloudy": "Painting: a grey sea under heavy cloud, surf breaking below the headland and its lighthouse.",
-  "coast-night": "Painting: the coast at night, a lighthouse beam over the surf under stars and a crescent moon.",
-  "coast-night-cloud": "Painting: a dark, cloudy night at the coast, surf below the headland and the lighthouse lit.",
-  trail: "Painting: a path through a flowering meadow toward a snow-capped peak, firs on either side.",
-  wave: "Painting: a large wave breaking toward the beach at sunset.",
-  "wave-storm": "Painting: heavy grey surf breaking toward the beach.",
-  brand: "Painting: a walker with a pack on a rock ledge, looking across a valley to a snow-capped peak at sunset.",
-  fore: "",
+  "hiker-ridge": "A walker in an orange jacket with a pack stands on a rock, looking over a river valley to the sun on the far ranges.",
+  "hiker-hood": "A walker stands under a tall fir, looking across a valley of mist to a snow-capped peak at sunset.",
+  "hiker-tall": "A walker with a pack, one boot up on a rock, watches the sun set over a river valley.",
+  "sunset-hood": "The sun on the horizon beside a snow-capped peak.",
+  "trail-peak": "A trail through firs toward a snow-capped peak, the sun low behind the trees.",
+  "wave-curl": "A large wave curling over at sunset.",
+  "wave-rocks": "Surf exploding against a rocky shore at dusk.",
+  "smoke-forest": "Wildfire smoke and flame rising through a conifer forest.",
+  "smoke-ridge": "Thick orange smoke over a forested ridge.",
+  "rock-valley": "A rock outcrop above a forested valley at sunset.",
+  range: "Mountain ranges in silhouette at sunset.",
 };
 
-type SkyBits = Pick<SceneParams, "terrain" | "elevation" | "cloud" | "precip" | "fog" | "thunder" | "haze">;
+const GRADE_WORDS: Record<SceneGrade, string> = { none: "", night: " Shown darkened: it is night.", cloud: " Shown greyed: the sky is overcast.", fog: " Shown washed out: there is fog." };
+
+type SkyBits = Pick<SceneParams, "terrain" | "elevation" | "cloud" | "precip" | "fog" | "thunder" | "haze" | "waveM">;
 
 /** Sun below this many degrees counts as night for the picture. */
 const NIGHT_BELOW = -4;
-/** Sun below this many degrees, in clear air, is the golden hour. */
-const GOLDEN_BELOW = 9;
 
 export function scenePhoto(p: SkyBits): ScenePick {
   const wet = p.precip === "drizzle" || p.precip === "rain" || p.precip === "heavy";
   const fall: ScenePick["fall"] = p.precip === "snow" ? "snow" : wet ? "rain" : "none";
   const night = p.elevation < NIGHT_BELOW;
-  const twilight = !night && p.elevation < 2;
-  const grey = p.cloud >= 75 || wet || p.fog;
-  const pick = (key: SceneKey, dim = 0): ScenePick => ({ key, fall, flash: p.thunder, dim, alt: SCENE_ALT[key] });
+  const grey = p.cloud >= 75 || wet || p.precip === "snow";
+  const grade: SceneGrade = night ? "night" : p.fog ? "fog" : grey ? "cloud" : "none";
+  const pick = (key: SceneKey, wide: SceneKey): ScenePick => ({ key, wide, grade, fall, flash: p.thunder, alt: SCENE_ALT[key] + GRADE_WORDS[grade] });
 
+  if (p.haze >= 0.5) return pick("smoke-forest", "smoke-ridge");
   if (p.terrain === "coast") {
-    if (night) return pick(p.cloud >= 60 || wet || p.fog || p.precip === "snow" ? "coast-night-cloud" : "coast-night");
-    if (grey || p.precip === "snow" || p.haze >= 0.5) return pick("coast-cloudy", twilight ? 0.35 : 0);
-    return pick(p.elevation < GOLDEN_BELOW ? "coast-golden" : "coast-day");
+    const rough = grey || p.fog || (p.waveM ?? 0) >= 2.5;
+    return rough ? pick("wave-rocks", "wave-rocks") : pick("wave-curl", "wave-curl");
   }
-  if (night) {
-    if (p.haze >= 0.5) return pick("valley-smoke", 0.55);
-    return pick(p.cloud >= 60 || wet || p.fog || p.precip === "snow" ? "valley-night-cloud" : "valley-night");
-  }
-  if (p.haze >= 0.5) return pick("valley-smoke", twilight ? 0.3 : 0);
-  if (p.precip === "snow") return pick("valley-snow", twilight ? 0.35 : 0);
-  if (p.fog) return pick("valley-fog", twilight ? 0.35 : 0);
-  if (wet) return pick("valley-rain", twilight ? 0.3 : 0);
-  if (p.cloud >= 75) return pick("valley-cloudy", twilight ? 0.35 : 0);
-  return pick(p.elevation < GOLDEN_BELOW ? "valley-golden" : "valley-day");
+  return pick("hiker-ridge", "hiker-hood");
 }

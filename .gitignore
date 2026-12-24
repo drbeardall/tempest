@@ -49,3 +49,6 @@ next-env.d.ts
 # Veyentra build output
 preview/dist/
 mobile/dist/
+mobile/dist-web/
+mobile/dist-native/
+mobile/.expo/

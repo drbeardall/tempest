@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Tempest",
+    "name": "Veyentra",
     "slug": "tempest-weather",
     "version": "0.1.0",
     "orientation": "default",
@@ -10,7 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.drbeardall.tempest",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Tempest uses your location to show the weather for the exact place you choose."
+        "NSLocationWhenInUseUsageDescription": "Veyentra reads your position only when you tap a button that asks for it: to show the forecast for where you are, to give coordinates you can read to a dispatcher, and to run the compass. It never tracks you in the background."
       }
     },
     "android": {
@@ -20,16 +20,21 @@
         "ACCESS_FINE_LOCATION"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#071922"
+        "backgroundColor": "#06131D"
       }
     },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Tempest to show weather for your current location."
+          "locationWhenInUsePermission": "Veyentra reads your position only when you tap a button that asks for it. It never tracks you in the background."
         }
-      ]
-    ]
+      ],
+      "expo-font"
+    ],
+    "backgroundColor": "#06131D",
+    "experiments": {
+      "onDemandFilesystem": false
+    }
   }
 }

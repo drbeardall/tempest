@@ -22,8 +22,8 @@ export const metadata: Metadata = {
     "codex-preview": "development",
   },
   icons: {
-    icon: "/veyentra-icon.svg",
-    shortcut: "/veyentra-icon.svg",
+    icon: "/veyentra-icon.png",
+    shortcut: "/veyentra-icon.png",
   },
 };
 

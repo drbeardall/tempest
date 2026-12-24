@@ -91,7 +91,7 @@ function Air() {
   const src = air ? sourceLine(air.prov, world.now, place.zone) : null;
   const smoky = world.alerts.alerts.some((a) => /smoke/i.test(a.event));
   return (
-    <Section title="Air" banner={(aqi != null && aqi > 100) || smoky ? "valley-smoke" : undefined} aside={cat ? <ActionTag action={sensitive ? cat.sensitiveAction : cat.generalAction} /> : <ActionTag action="cannot-assess" />}>
+    <Section title="Air" banner={(aqi != null && aqi > 100) || smoky ? "smoke-forest" : undefined} aside={cat ? <ActionTag action={sensitive ? cat.sensitiveAction : cat.generalAction} /> : <ActionTag action="cannot-assess" />}>
       {air && aqi != null && cat ? (
         <>
           <div className="vy-figure-num">
@@ -171,7 +171,7 @@ function Coast() {
   const flood = coastalAlerts(world.alerts.alerts).find((a) => eventMeta(a.event).domain === "flood" && a.onset != null && a.ends != null);
   if (!place.coastal) return null;
   return (
-    <Section title="Coast" banner={rough ? "wave-storm" : "wave"} lead="Six separate things: official statements, offshore waves, tides, cold water, rip currents and sneaker waves. A calm reading in one says nothing about the others.">
+    <Section title="Coast" banner={rough ? "wave-rocks" : "wave-curl"} lead="Six separate things: official statements, offshore waves, tides, cold water, rip currents and sneaker waves. A calm reading in one says nothing about the others.">
       {panels.map((p) => (
         <div key={p.id}>
           <Panel panel={p} />

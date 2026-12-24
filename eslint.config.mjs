@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Built output of the static preview and of the mobile web export.
     "preview/dist/**",
     "mobile/dist/**",
+    "mobile/dist-web/**",
+    "mobile/dist-native/**",
     "mobile/.expo/**",
   ]),
 ]);
