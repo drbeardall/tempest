@@ -4,7 +4,7 @@
  * Veyentra shell: a rail on wide screens, a tab bar on phones, and a header with the
  * wordmark, the Guide, alerts and Help. Help is one tap from everywhere.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { scenePhoto } from "./core.ts";
 import type { SceneKey } from "./core.ts";
@@ -40,11 +40,13 @@ const TABS: { route: Route; label: string; icon: string }[] = [
 /** The owner's logo mark, lifted from the boards. On the light theme, where it would wash out, the app icon stands in. */
 function Mark({ height = 26, onPicture = false }: { height?: number; onPicture?: boolean }) {
   const { host, theme } = useStore();
+  const [failed, setFailed] = useState(false);
   const dark = onPicture || theme === "dark";
+  if (failed) return null;
   // The size is set in CSS as well as in the attributes: a host page's reset (Tailwind's `img { height: auto }`) would otherwise undo the attributes.
   const width = dark ? Math.round(height * 2.44) : height;
   // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
-  return <img className={dark ? "vy-mark" : "vy-mark vy-mark-tile"} src={host.asset(dark ? "scenes/mark.webp" : "scenes/icon.webp")} alt="" height={height} width={width} style={{ height, width }} draggable={false} />;
+  return <img className={dark ? "vy-mark" : "vy-mark vy-mark-tile"} src={host.asset(dark ? "scenes/mark.webp" : "scenes/icon.webp")} alt="" height={height} width={width} style={{ height, width }} draggable={false} onError={() => setFailed(true)} />;
 }
 
 function TopBar({ brand }: { brand: BrandText }) {

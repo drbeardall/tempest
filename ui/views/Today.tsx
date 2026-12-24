@@ -119,14 +119,15 @@ function greetingFor(hour: number): string {
 }
 
 /**
- * The top of Today: a painted scene chosen from the sky at the hour shown, with the
- * place, the temperature and the conditions on it. A drawn sky stands in until the
- * painting has loaded, and stays if it cannot.
+ * The top of Today: the owner's picture for this place and sky, with the place, the
+ * temperature and the conditions on it. While the picture loads, its own colour stands
+ * behind the words. Only if it cannot load at all does a drawn sky take its place, so
+ * the screen never depends on a picture arriving.
  */
 export function Hero() {
   const { today, place, at, saved, worldStatus, world, open } = useStore();
   const [ref, box] = useBox<HTMLDivElement>();
-  const [painted, setPainted] = useState(false);
+  const [failed, setFailed] = useState(false);
   const units = saved.prefs.units;
   const sky = today.sky;
   const moon = moonPhase(at).fraction;
@@ -136,7 +137,7 @@ export function Hero() {
   );
   const scene = useMemo(
     () =>
-      painted
+      !failed
         ? null
         : skyScene({
             width: box.w,
@@ -157,7 +158,7 @@ export function Hero() {
             scrim: true,
             figure: false,
           }),
-    [painted, box.w, box.h, place.terrain, place.id, sky.elevation, sky.azimuth, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.windKmh, sky.waveM, moon],
+    [failed, box.w, box.h, place.terrain, place.id, sky.elevation, sky.azimuth, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.windKmh, sky.waveM, moon],
   );
   const h = today.hero;
   const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
@@ -165,7 +166,7 @@ export function Hero() {
   return (
     <div className="vy-hero" ref={ref} data-scene={pick.key}>
       {scene ? <Art picture={scene} className="vy-hero-art" decorative /> : null}
-      <Scene name={pick.key} wide={pick.wide} alt={pick.alt} className="vy-hero-img" onReady={() => setPainted(true)} />
+      <Scene name={pick.key} wide={pick.wide} alt={pick.alt} className="vy-hero-img" onFail={() => setFailed(true)} />
       {pick.fall !== "none" ? <Fall kind={pick.fall} /> : null}
       {pick.flash ? <div className="vy-flash" aria-hidden="true" /> : null}
       <div className="vy-hero-scrim" />
@@ -396,7 +397,7 @@ function TodayPlan() {
               <button type="button" onClick={() => (r.item ? open({ kind: "item", item: r.item }) : undefined)} disabled={!r.item}>
                 {theme === "dark" ? (
                   <span className="vy-rowpic" aria-hidden="true">
-                    <Piece name={r.pic} size={46} />
+                    <Piece name={r.pic} size={46} fallback={<IconTile icon={r.icon} hue="gold" size={26} />} />
                   </span>
                 ) : (
                   <IconTile icon={r.icon} hue="gold" size={26} />

@@ -363,7 +363,7 @@ export function KeyValue({ rows }: { rows: { label: string; value: ReactNode }[]
  * is behind it, and steps aside if it cannot load. `wide` names a second picture for
  * wide frames. Pass `alt` only where the picture says something the words beside it do not.
  */
-export function Scene({ name, wide, alt = "", className, position, onReady }: { name: SceneKey; wide?: SceneKey; alt?: string; className?: string; position?: string; onReady?: () => void }) {
+export function Scene({ name, wide, alt = "", className, position, onReady, onFail }: { name: SceneKey; wide?: SceneKey; alt?: string; className?: string; position?: string; onReady?: () => void; onFail?: () => void }) {
   const { host } = useStore();
   const [state, setState] = useState<"loading" | "in" | "failed">("loading");
   if (state === "failed") return null;
@@ -380,7 +380,10 @@ export function Scene({ name, wide, alt = "", className, position, onReady }: { 
         setState("in");
         onReady?.();
       }}
-      onError={() => setState("failed")}
+      onError={() => {
+        setState("failed");
+        onFail?.();
+      }}
     />
   );
   if (!wide || wide === name) return img;
@@ -407,12 +410,18 @@ const GLYPHS: Record<string, string> = {
   "life-jacket": "glyph-lifejacket",
 };
 
-/** One of the small pieces of board art in public/scenes: a badge, a painted item or a line glyph. Decoration beside its label. */
-export function Piece({ name, size, className }: { name: string; size: number; className?: string }) {
+/**
+ * One of the small pieces of board art in public/scenes: a badge, a painted item or a line glyph.
+ * Decoration beside its label. If it cannot load, the fallback (usually the drawn icon) stands in,
+ * so no screen depends on a picture arriving.
+ */
+export function Piece({ name, size, className, fallback = null }: { name: string; size: number; className?: string; fallback?: ReactNode }) {
   const { host } = useStore();
+  const [failed, setFailed] = useState(false);
+  if (failed) return <>{fallback}</>;
   // --s carries the size into CSS, where a host page's reset (`img { height: auto }`) cannot undo it and a context can still override it
   // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
-  return <img className={`vy-piece${className ? ` ${className}` : ""}`} src={host.asset(`scenes/${name}.webp`)} alt="" width={size} height={size} style={{ "--s": `${size}px` } as CSSProperties} draggable={false} decoding="async" />;
+  return <img className={`vy-piece${className ? ` ${className}` : ""}`} src={host.asset(`scenes/${name}.webp`)} alt="" width={size} height={size} style={{ "--s": `${size}px` } as CSSProperties} draggable={false} decoding="async" onError={() => setFailed(true)} />;
 }
 
 /** An icon in a small lit square, the way the design boards draw them. */
@@ -421,7 +430,7 @@ export function IconTile({ icon, hue = "teal", size = 22, off = false }: { icon:
   const art = theme === "dark" && hue !== "coral" && !off ? GLYPHS[icon] : undefined;
   return (
     <span className={`vy-itile vy-hue-${hue}${art ? " has-art" : ""}${off ? " is-off" : ""}`} aria-hidden="true">
-      {art ? <Piece name={art} size={Math.round(size * 1.45)} /> : <Icon name={icon} size={size} />}
+      {art ? <Piece name={art} size={Math.round(size * 1.45)} fallback={<Icon name={icon} size={size} />} /> : <Icon name={icon} size={size} />}
     </span>
   );
 }
@@ -488,7 +497,7 @@ export function Tile({ icon, label, value, sub, tone, hue = "teal", onClick }: {
 export function ActionTile({ icon, badge, label, sub, hue, onClick }: { icon: string; badge?: string; label: string; sub?: string; hue: Hue; onClick: () => void }) {
   return (
     <button type="button" className={`vy-act vy-hue-${hue}`} onClick={onClick}>
-      {badge ? <Piece name={badge} size={54} className="vy-act-badge" /> : <Icon name={icon} size={28} />}
+      {badge ? <Piece name={badge} size={54} className="vy-act-badge" fallback={<Icon name={icon} size={28} />} /> : <Icon name={icon} size={28} />}
       <strong>{label}</strong>
       {sub ? <small>{sub}</small> : null}
     </button>

@@ -3888,6 +3888,16 @@ details[open] > summary .vy-alert-chev {
   }
 }
 
+/* while the hero picture loads, its own colour stands behind the words (both themes) */
+.vy-hero {
+  background-image: var(--vy-glow, none);
+  background-size: cover;
+  background-position: center;
+}
+.vy[data-theme="dark"] .vy-hero {
+  background-image: none;
+}
+
 /* server-rendered splash, shown until the app starts in the browser */
 .vy-splash {
   position: relative;

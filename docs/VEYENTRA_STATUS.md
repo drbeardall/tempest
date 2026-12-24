@@ -41,6 +41,8 @@ Looked at in headless Chrome, as screenshots:
   two faults the preview could not show, both fixed: the host page's image reset undid the logo's
   size, and the classic screen's bare `footer` rule leaked into the new foot band.
 - The phone app through its React Native web export at 390 wide: the welcome, Today and Navigate.
+- The preview with every picture blocked: the drawn sky takes the hero's place, the small pieces
+  fall back to drawn icons, and the welcome and Today read the same.
 
 ## What was not checked
 

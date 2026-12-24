@@ -38,7 +38,7 @@ export function Welcome({ name: product, tagline }: { name: string; tagline: str
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader */}
-        <img className="vy-welcome-mark" src={host.asset("scenes/mark.webp")} alt="" width={132} height={54} draggable={false} />
+        <img className="vy-welcome-mark" src={host.asset("scenes/mark.webp")} alt="" width={132} height={54} draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />
         <h1 id="vy-welcome-title">{product}</h1>
         <p className="vy-welcome-tag">{tagline}</p>
 
