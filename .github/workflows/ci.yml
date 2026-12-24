@@ -22,10 +22,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
+      - run: npm run preview:build
 
   mobile:
-    name: Mobile type safety
+    name: Mobile types and bundles
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -40,3 +42,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      # Bundles the app for both platforms. This proves the code compiles for them; it does not run it on a device.
+      - run: npx expo export --platform ios --platform android --output-dir dist-native
+        env:
+          EXPO_NO_TELEMETRY: "1"
