@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * Veyentra shell: a rail on wide screens, a tab bar on phones, a header with the
- * place, Ask and Help, and the current view. Help is one tap from everywhere.
+ * Veyentra shell: a rail on wide screens, a tab bar on phones, and a header with the
+ * wordmark, the Guide, alerts and Help. Help is one tap from everywhere.
  */
 import { useMemo } from "react";
-import { MARK_ON_DARK, MARK_ON_LIGHT, brandMark } from "./core.ts";
+import type { CSSProperties } from "react";
+import { MARK_ON_DARK, MARK_ON_LIGHT, brandMark, scenePhoto } from "./core.ts";
+import { PageHead } from "./kit.tsx";
 import type { Host } from "./host.ts";
 import { Sheets } from "./sheets.tsx";
 import { StoreProvider, useStore } from "./store.tsx";
@@ -33,40 +35,35 @@ const TABS: { route: Route; label: string; icon: string }[] = [
   { route: "health", label: "Health", icon: "health" },
 ];
 
-const TITLES: Record<Route, string> = { today: "Today", plan: "Plan", guard: "Guard", navigate: "Navigate", health: "Health", guide: "Guide", more: "Settings" };
-
 function Mark({ size = 30 }: { size?: number }) {
-  const { theme, route } = useStore();
-  const onDark = theme === "dark" || route === "today";
-  const picture = useMemo(() => brandMark(onDark ? MARK_ON_DARK : MARK_ON_LIGHT), [onDark]);
+  const { theme } = useStore();
+  const picture = useMemo(() => brandMark(theme === "dark" ? MARK_ON_DARK : MARK_ON_LIGHT), [theme]);
   return <Art picture={picture} decorative style={{ width: size, height: size }} />;
 }
 
 function TopBar({ brand }: { brand: BrandText }) {
-  const { route, go, open, place, worldStatus } = useStore();
+  const { route, go, open, today } = useStore();
+  const count = today.tray.active.length + today.tray.upcoming.length;
   return (
-    <header className={`vy-top${route === "today" ? " vy-top-over" : ""}`}>
-      <button type="button" className="vy-place" onClick={() => open({ kind: "place" })} aria-label={`Place: ${place.name}. Change place`}>
-        <span className="vy-place-mark">
-          <Mark size={28} />
-        </span>
-        <span className="vy-place-text">
-          <span className="vy-place-name">{route === "today" ? place.name : TITLES[route]}</span>
-          <span className="vy-place-sub">{route === "today" ? (worldStatus === "demo" ? "Demo scenario" : (place.region ?? brand.displayName)) : place.name}</span>
-        </span>
-        <Icon name="chevron-down" size={16} />
+    <header className="vy-top">
+      <button type="button" className="vy-topbtn vy-top-menu" onClick={() => go("more")} aria-label="Menu: settings, your data and sources" aria-current={route === "more" ? "page" : undefined}>
+        <Icon name="menu" size={22} />
+      </button>
+      <button type="button" className="vy-wordmark" onClick={() => go("today")} aria-label={`${brand.displayName}: go to Today`}>
+        <Mark size={30} />
+        <span>{brand.displayName}</span>
       </button>
       <div className="vy-top-actions">
-        <button type="button" className="vy-pill" onClick={() => go("guide")} aria-current={route === "guide" ? "page" : undefined}>
-          <Icon name="guide" size={18} />
-          <span>Ask</span>
+        <button type="button" className="vy-topbtn vy-top-ask" onClick={() => go("guide")} aria-label="Ask the Guide" aria-current={route === "guide" ? "page" : undefined}>
+          <Icon name="guide" size={21} />
         </button>
-        <button type="button" className="vy-pill vy-pill-help" onClick={() => open({ kind: "help" })}>
+        <button type="button" className="vy-topbtn" onClick={() => go("guard")} aria-label={count ? `${count} official ${count === 1 ? "alert" : "alerts"}. Open Guard` : "Alerts and advisories: open Guard"}>
+          <Icon name="bell" size={21} />
+          {count ? <span className="vy-badge">{count}</span> : null}
+        </button>
+        <button type="button" className="vy-help" onClick={() => open({ kind: "help" })}>
           <Icon name="help" size={18} />
           <span>Help</span>
-        </button>
-        <button type="button" className="vy-pill vy-pill-icon" onClick={() => go("more")} aria-label="Settings and sources" aria-current={route === "more" ? "page" : undefined}>
-          <Icon name="sliders" size={18} />
         </button>
       </div>
     </header>
@@ -83,13 +80,11 @@ function Rail({ brand }: { brand: BrandText }) {
   );
   return (
     <nav className="vy-rail" aria-label="Sections">
-      <div className="vy-rail-brand">
-        <Mark size={38} />
-        <div>
-          <strong>{brand.displayName}</strong>
-          <span>{brand.tagline}</span>
-        </div>
-      </div>
+      <button type="button" className="vy-rail-brand" onClick={() => go("today")} aria-label={`${brand.displayName}: go to Today`}>
+        <Mark size={40} />
+        <strong>{brand.displayName}</strong>
+        <span>{brand.tagline}</span>
+      </button>
       <div className="vy-rail-items">
         {TABS.map((t) => item(t.route, t.label, t.icon))}
         <hr />
@@ -110,12 +105,40 @@ function TabBar() {
     <nav className="vy-tabs" aria-label="Sections">
       {TABS.map((t) => (
         <button key={t.route} type="button" aria-current={route === t.route ? "page" : undefined} onClick={() => go(t.route)}>
-          <Icon name={t.icon} size={22} />
+          <span className="vy-tab-icon">
+            <Icon name={t.icon} size={22} />
+          </span>
           <span>{t.label}</span>
         </button>
       ))}
     </nav>
   );
+}
+
+/** The picture and title above every screen but Today, which has its own. */
+function Head() {
+  const { route, place, today } = useStore();
+  const sky = today.sky;
+  const current = useMemo(
+    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze }).key,
+    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze],
+  );
+  switch (route) {
+    case "plan":
+      return <PageHead title="Trail planner" lead="Time, daylight, water to carry and a packing list for one outing." scene="trail" icon="plan" />;
+    case "guard":
+      return <PageHead title="Safety and alerts" lead={`Official alerts, air, water${place.coastal ? ", the coast" : ""} and home, each on its own. Showing ${place.name}.`} scene={current} icon="guard" />;
+    case "navigate":
+      return <PageHead title="Navigate" lead="A compass, your position, and what to do if you are not sure where you are." scene="valley-night" icon="compass" />;
+    case "health":
+      return <PageHead title="My health check-in" lead="How you feel and your own readings, kept on this device." scene="valley-day" icon="heart" />;
+    case "guide":
+      return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene="brand" icon="guide" />;
+    case "more":
+      return <PageHead title="Settings and sources" lead="Appearance, your data, and the evidence behind every rule." icon="sliders" hue="teal" />;
+    default:
+      return null;
+  }
 }
 
 function View() {
@@ -139,9 +162,10 @@ function View() {
 }
 
 function Shell({ brand }: { brand: BrandText }) {
-  const { theme, reducedMotion, route } = useStore();
+  const { theme, reducedMotion, route, host } = useStore();
+  const backdrop = { "--vy-brand-img": `url("${host.asset("scenes/brand.webp")}")` } as CSSProperties;
   return (
-    <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route={route}>
+    <div className="vy" data-theme={theme} data-motion={reducedMotion ? "reduce" : "full"} data-route={route} style={backdrop}>
       <a className="vy-skip" href="#vy-main">
         Skip to content
       </a>
@@ -149,6 +173,7 @@ function Shell({ brand }: { brand: BrandText }) {
       <div className="vy-frame">
         <TopBar brand={brand} />
         <main id="vy-main" className="vy-main" tabIndex={-1}>
+          <Head />
           <View />
         </main>
       </div>

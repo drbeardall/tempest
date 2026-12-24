@@ -54,6 +54,15 @@ export default function More() {
       </Section>
 
       <Section title="About you" lead="These shape the advice. Each one is something you tell the app: nothing here is guessed from your behavior.">
+        <div className="vy-field" style={{ maxWidth: "18rem" }}>
+          <label htmlFor="vy-name">What should Veyentra call you?</label>
+          <div className="vy-input">
+            <input id="vy-name" type="text" autoComplete="given-name" maxLength={40} value={saved.name} onChange={(e) => patch({ name: e.target.value })} aria-describedby="vy-name-h" />
+          </div>
+          <span className="vy-hint" id="vy-name-h">
+            Optional. Used for the greeting on Today. It stays on this device.
+          </span>
+        </div>
         <Chips
           label="Units"
           options={[

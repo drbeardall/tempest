@@ -35,7 +35,7 @@ import {
   whistleDiagram,
 } from "./core.ts";
 import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId } from "./core.ts";
-import { ActionTag, Button, Callout, Figure, KeyValue, List, Row, Sheet, Sources, ToneTag } from "./kit.tsx";
+import { ActionTag, Button, Figure, KeyValue, List, Row, Sheet, Sources, ToneTag } from "./kit.tsx";
 import { useStore } from "./store.tsx";
 import { Icon } from "./svg.tsx";
 
@@ -437,12 +437,16 @@ export function CardLibrary({ groups }: { groups?: FieldCard["group"][] }) {
   );
 }
 
-export function NotLiveNote() {
+export function NotLiveNote({ children }: { children?: React.ReactNode }) {
   const { today, world } = useStore();
   if (!today.clockNote) return null;
   return (
-    <Callout tone="unknown" icon={world.demo ? "info" : "clock"} title={world.demo ? "Demo scenario" : "Not live"}>
-      <p>{today.clockNote}</p>
-    </Callout>
+    <p className="vy-strip" role="note">
+      <Icon name={world.demo ? "info" : "clock"} size={17} />
+      <span>
+        <strong>{world.demo ? "Demo." : "Not live."}</strong> {today.clockNote.replace(/^Demo scenario:\s*/, "")}
+        {children}
+      </span>
+    </p>
   );
 }

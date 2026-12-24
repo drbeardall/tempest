@@ -1,10 +1,10 @@
 "use client";
 
 /** Small building blocks shared by every screen. */
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ACTION_LABEL, evidence } from "./core.ts";
-import type { Action, Diagram } from "./core.ts";
+import { ACTION_LABEL, SCENE_ALT, evidence } from "./core.ts";
+import type { Action, Diagram, SceneKey } from "./core.ts";
 import { Art, Icon } from "./svg.tsx";
 import { useStore } from "./store.tsx";
 
@@ -53,9 +53,14 @@ export function ToneTag({ tone, icon, children }: { tone: Tone; icon?: string; c
   );
 }
 
-export function Section({ title, aside, children, id, lead }: { title: string; aside?: ReactNode; children: ReactNode; id?: string; lead?: ReactNode }) {
+export function Section({ title, aside, children, id, lead, banner }: { title: string; aside?: ReactNode; children: ReactNode; id?: string; lead?: ReactNode; banner?: SceneKey }) {
   return (
     <section className="vy-section" id={id} aria-label={title}>
+      {banner ? (
+        <div className="vy-banner">
+          <Scene name={banner} alt={SCENE_ALT[banner]} />
+        </div>
+      ) : null}
       <header className="vy-section-head">
         <h2>{title}</h2>
         {aside ? <div className="vy-section-aside">{aside}</div> : null}
@@ -309,5 +314,94 @@ export function KeyValue({ rows }: { rows: { label: string; value: ReactNode }[]
         </div>
       ))}
     </dl>
+  );
+}
+
+
+/**
+ * A painted scene from public/scenes. It fades in once it has loaded, over whatever
+ * is behind it, and steps aside if it cannot load. Pass `alt` only where the picture
+ * says something the words beside it do not.
+ */
+export function Scene({ name, alt = "", className, position, onReady }: { name: SceneKey; alt?: string; className?: string; position?: string; onReady?: () => void }) {
+  const { host } = useStore();
+  const [state, setState] = useState<"loading" | "in" | "failed">("loading");
+  if (state === "failed") return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
+    <img
+      className={`vy-scene${state === "in" ? " is-in" : ""}${className ? ` ${className}` : ""}`}
+      src={host.asset(`scenes/${name}.webp`)}
+      alt={alt}
+      decoding="async"
+      draggable={false}
+      style={position ? { objectPosition: position } : undefined}
+      onLoad={() => {
+        setState("in");
+        onReady?.();
+      }}
+      onError={() => setState("failed")}
+    />
+  );
+}
+
+export type Hue = "teal" | "gold" | "coral" | "green" | "violet" | "blue";
+
+/** An icon in a small lit square, the way the design boards draw them. */
+export function IconTile({ icon, hue = "teal", size = 22 }: { icon: string; hue?: Hue; size?: number }) {
+  return (
+    <span className={`vy-itile vy-hue-${hue}`} aria-hidden="true">
+      <Icon name={icon} size={size} />
+    </span>
+  );
+}
+
+/** The picture and title at the top of a screen. */
+export function PageHead({ title, lead, scene, icon, hue = "gold", children }: { title: string; lead?: ReactNode; scene?: SceneKey; icon?: string; hue?: Hue; children?: ReactNode }) {
+  return (
+    <header className={`vy-head${scene ? " has-scene" : ""}`} data-scene={scene}>
+      {scene ? <Scene name={scene} className="vy-head-img" alt={SCENE_ALT[scene]} /> : null}
+      <div className="vy-head-text">
+        {icon ? <IconTile icon={icon} hue={hue} size={24} /> : null}
+        <div>
+          <h1>{title}</h1>
+          {lead ? <p>{lead}</p> : null}
+        </div>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/** One reading at a glance: what it is, the value, and a plain word for it. */
+export function Tile({ icon, label, value, sub, tone, hue = "teal", onClick }: { icon: string; label: string; value: ReactNode; sub?: ReactNode; tone?: Tone; hue?: Hue; onClick?: () => void }) {
+  const body = (
+    <>
+      <span className="vy-tile-icon">
+        <Icon name={icon} size={24} />
+      </span>
+      <span className="vy-tile-label">{label}</span>
+      <strong className="vy-tile-value">{value}</strong>
+      {sub ? <span className="vy-tile-sub">{sub}</span> : null}
+    </>
+  );
+  const cls = `vy-tile vy-hue-${hue}${tone ? ` vy-tone-${tone}` : ""}`;
+  return onClick ? (
+    <button type="button" className={cls} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
+
+/** A large coloured button for one of the things people come here to do. */
+export function ActionTile({ icon, label, sub, hue, onClick }: { icon: string; label: string; sub?: string; hue: Hue; onClick: () => void }) {
+  return (
+    <button type="button" className={`vy-act vy-hue-${hue}`} onClick={onClick}>
+      <Icon name={icon} size={28} />
+      <strong>{label}</strong>
+      {sub ? <small>{sub}</small> : null}
+    </button>
   );
 }

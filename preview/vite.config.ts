@@ -1,11 +1,21 @@
 import react from "@vitejs/plugin-react";
+import { cpSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig } from "vite";
+
+/** The painted scenes live in public/scenes for the web app; the static preview carries its own copy. */
+const copyScenes = () => ({
+  name: "veyentra-copy-scenes",
+  closeBundle() {
+    cpSync(resolve(__dirname, "../public/scenes"), resolve(__dirname, "dist/scenes"), { recursive: true });
+  },
+});
 
 /** Builds the static preview into preview/dist. Unminified on purpose: the published page stays readable. */
 export default defineConfig({
   root: __dirname,
   base: "./",
-  plugins: [react()],
+  plugins: [react(), copyScenes()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

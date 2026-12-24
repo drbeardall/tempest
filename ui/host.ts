@@ -9,6 +9,8 @@ import type { FetchLike, HeadingSample, PositionFix } from "./core.ts";
 
 export interface Host {
   kind: "web" | "preview";
+  /** Address of a file that ships with the app, such as a painted scene. */
+  asset: (path: string) => string;
   /** Network access to weather providers. Null where the host blocks it. */
   fetch: FetchLike | null;
   /** Why live data is unavailable, in the user's terms. Shown when `fetch` is null. */
@@ -151,6 +153,7 @@ function browserHeading(): Host["watchHeading"] {
 export function webHost(): Host {
   return {
     kind: "web",
+    asset: (path) => `/${path}`,
     fetch: (url, init) => fetch(url, init),
     noFetchReason: "",
     speak: browserSpeak(),

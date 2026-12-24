@@ -1,26 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ACTION_RANK,
   ACTIVITY_PRESETS,
+  HOUR,
   OUTFIT_DARK,
   OUTFIT_LIGHT,
+  alertState,
+  aqiCategory,
   eventMeta,
   fmtAlertSpan,
+  fmtClock,
   fmtHourRange,
   fmtSpeed,
   fmtTemp,
+  hoursBetween,
+  localParts,
+  maxOf,
   moonPhase,
   outfitFigure,
   outfitFromPlan,
   relativeDay,
+  scenePhoto,
   skyScene,
+  startOfLocalDay,
+  sunTimes,
+  uvBand,
 } from "../core.ts";
 import type { ActivityKind, Coverage, Finding, GearItem } from "../core.ts";
 import { Ribbon, WeekAhead } from "../charts.tsx";
-import { ActionTag, ACTION_TONE, Button, Callout, Chips, Row, Section, SourceNote, ToneTag } from "../kit.tsx";
+import { ActionTag, ACTION_TONE, ActionTile, Button, Callout, Chips, IconTile, Row, Scene, Section, SourceNote, Tile, ToneTag } from "../kit.tsx";
 import type { Tone } from "../kit.tsx";
+import { NotLiveNote } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Art, Icon } from "../svg.tsx";
 
@@ -51,65 +63,153 @@ function useBox<T extends HTMLElement>(): [React.RefObject<T | null>, { w: numbe
   return [ref, box];
 }
 
-/** The living sky: drawn from the sun's real position and the conditions at the hour shown. */
+/** Rain or snow falling over the still picture. The pattern is skewed so that sliding it one tile along the fall line repeats exactly. */
+function Fall({ kind }: { kind: "rain" | "snow" }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (kind === "snow") {
+    return (
+      <>
+        <svg className="vy-fall vy-fall-snow is-far" aria-hidden="true">
+          <defs>
+            <pattern id={`${id}sf`} width="130" height="180" patternUnits="userSpaceOnUse" patternTransform="skewX(12.53)">
+              <path d="M12 20h.01M70 8h.01M104 66h.01M40 92h.01M88 128h.01M20 150h.01M118 168h.01M56 44h.01" stroke="rgba(255,255,255,.75)" strokeWidth="2.4" strokeLinecap="round" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${id}sf)`} />
+        </svg>
+        <svg className="vy-fall vy-fall-snow" aria-hidden="true">
+          <defs>
+            <pattern id={`${id}sn`} width="210" height="180" patternUnits="userSpaceOnUse" patternTransform="skewX(12.53)">
+              <path d="M30 30h.01M150 12h.01M96 88h.01M188 120h.01M52 150h.01" stroke="rgba(255,255,255,.9)" strokeWidth="4.6" strokeLinecap="round" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill={`url(#${id}sn)`} />
+        </svg>
+      </>
+    );
+  }
+  return (
+    <>
+      <svg className="vy-fall vy-fall-rain is-far" aria-hidden="true">
+        <defs>
+          <pattern id={`${id}rf`} width="110" height="180" patternUnits="userSpaceOnUse" patternTransform="skewX(-9.46)">
+            <path d="M14 6v16M58 58v16M96 24v16M36 118v16M80 140v16M104 96v16" stroke="rgba(226,238,246,.32)" strokeWidth="1" strokeLinecap="round" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id}rf)`} />
+      </svg>
+      <svg className="vy-fall vy-fall-rain" aria-hidden="true">
+        <defs>
+          <pattern id={`${id}rn`} width="190" height="180" patternUnits="userSpaceOnUse" patternTransform="skewX(-9.46)">
+            <path d="M26 8v30M118 52v30M70 104v30M166 128v30M8 142v28" stroke="rgba(234,243,249,.5)" strokeWidth="1.4" strokeLinecap="round" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill={`url(#${id}rn)`} />
+      </svg>
+    </>
+  );
+}
+
+function greetingFor(hour: number): string {
+  if (hour < 5) return "Good night";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  if (hour < 22) return "Good evening";
+  return "Good night";
+}
+
+/**
+ * The top of Today: a painted scene chosen from the sky at the hour shown, with the
+ * place, the temperature and the conditions on it. A drawn sky stands in until the
+ * painting has loaded, and stays if it cannot.
+ */
 export function Hero() {
-  const { today, place, at, saved, worldStatus, world } = useStore();
+  const { today, place, at, saved, worldStatus, world, open } = useStore();
   const [ref, box] = useBox<HTMLDivElement>();
+  const [painted, setPainted] = useState(false);
   const units = saved.prefs.units;
   const sky = today.sky;
   const moon = moonPhase(at).fraction;
+  const pick = useMemo(
+    () => scenePhoto({ terrain: place.terrain, elevation: sky.elevation, cloud: sky.cloud, precip: sky.precip, fog: sky.fog, thunder: sky.thunder, haze: sky.haze }),
+    [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze],
+  );
   const scene = useMemo(
     () =>
-      skyScene({
-        width: box.w,
-        height: box.h,
-        terrain: place.terrain,
-        elevation: Math.round(sky.elevation * 2) / 2,
-        azimuth: Math.round(sky.azimuth),
-        cloud: Math.round(sky.cloud / 5) * 5,
-        precip: sky.precip,
-        fog: sky.fog,
-        thunder: sky.thunder,
-        haze: Math.round(sky.haze * 10) / 10,
-        windKmh: Math.round(sky.windKmh / 5) * 5,
-        waveM: sky.waveM,
-        moon: Math.round(moon * 16) / 16,
-        seed: seedOf(place.id),
-        id: "hero",
-        scrim: true,
-        figure: place.terrain === "ridge",
-      }),
-    [box.w, box.h, place.terrain, place.id, sky.elevation, sky.azimuth, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.windKmh, sky.waveM, moon],
+      painted
+        ? null
+        : skyScene({
+            width: box.w,
+            height: box.h,
+            terrain: place.terrain,
+            elevation: Math.round(sky.elevation * 2) / 2,
+            azimuth: Math.round(sky.azimuth),
+            cloud: Math.round(sky.cloud / 5) * 5,
+            precip: sky.precip,
+            fog: sky.fog,
+            thunder: sky.thunder,
+            haze: Math.round(sky.haze * 10) / 10,
+            windKmh: Math.round(sky.windKmh / 5) * 5,
+            waveM: sky.waveM,
+            moon: Math.round(moon * 16) / 16,
+            seed: seedOf(place.id),
+            id: "hero",
+            scrim: true,
+            figure: false,
+          }),
+    [painted, box.w, box.h, place.terrain, place.id, sky.elevation, sky.azimuth, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.windKmh, sky.waveM, moon],
   );
   const h = today.hero;
   const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
+  const greeting = `${greetingFor(localParts(world.now, place.zone).hour)}${saved.name ? `, ${saved.name}` : ""}`;
   return (
-    <div className="vy-hero" ref={ref}>
-      <Art picture={scene} className="vy-hero-art" />
+    <div className="vy-hero" ref={ref} data-scene={pick.key}>
+      {scene ? <Art picture={scene} className="vy-hero-art" decorative /> : null}
+      <Scene name={pick.key} alt={pick.alt} className="vy-hero-img" onReady={() => setPainted(true)} />
+      {pick.dim ? <div className="vy-hero-dim" style={{ opacity: pick.dim }} /> : null}
+      {place.terrain !== "coast" ? <Scene name="fore" className="vy-hero-fore" /> : null}
+      {pick.fall !== "none" ? <Fall kind={pick.fall} /> : null}
+      {pick.flash ? <div className="vy-flash" aria-hidden="true" /> : null}
+      <div className="vy-hero-scrim" />
       <div className="vy-hero-text">
-        <p className="vy-hero-when">
+        <p className="vy-hero-greet">{greeting}</p>
+        <button type="button" className="vy-hero-place" onClick={() => open({ kind: "place" })} aria-label={`Place: ${place.name}. Change place`}>
+          <Icon name="pin" size={17} />
+          <span>
+            {place.name}
+            {place.region ? <small>{place.region}</small> : null}
+          </span>
+          <Icon name="chevron-down" size={15} />
+        </button>
+        <div className="vy-hero-now">
+          <p className="vy-hero-temp" aria-label={`${fmtTemp(h.tempC, units, true)}, ${h.condition.label}`}>
+            {fmtTemp(h.tempC, units)}
+          </p>
+          <div className="vy-hero-side">
+            <p className="vy-hero-cond">
+              <Icon name={h.condition.icon} size={24} />
+              {world.weather ? h.condition.label : "Forecast unavailable"}
+            </p>
+            <p className="vy-hero-hl">
+              <span>High {fmtTemp(h.highC, units)}</span>
+              <span>Low {fmtTemp(h.lowC, units)}</span>
+            </p>
+          </div>
+        </div>
+        <p className="vy-hero-meta">
+          {h.feelsC != null ? `Feels like ${fmtTemp(h.feelsC, units)}` : "Feels-like unknown"}
+          {h.gustKmh != null && h.gustKmh >= 30 ? (
+            <>
+              <span aria-hidden="true"> · </span>Gusts {fmtSpeed(h.gustKmh, units)}
+            </>
+          ) : null}
+          <span aria-hidden="true"> · </span>
           {h.whenLabel}
           {badge ? (
             <span className="vy-hero-badge">
               <Icon name={worldStatus === "demo" ? "info" : "clock"} size={13} />
               {badge}
             </span>
-          ) : null}
-        </p>
-        <p className="vy-hero-temp" aria-label={`${fmtTemp(h.tempC, units, true)}, ${h.condition.label}`}>
-          {fmtTemp(h.tempC, units)}
-        </p>
-        <p className="vy-hero-cond">{world.weather ? h.condition.label : "Forecast unavailable"}</p>
-        <p className="vy-hero-meta">
-          {h.feelsC != null ? `Feels like ${fmtTemp(h.feelsC, units)}` : "Feels-like unknown"}
-          <span aria-hidden="true"> · </span>
-          High {fmtTemp(h.highC, units)}
-          <span aria-hidden="true"> · </span>
-          Low {fmtTemp(h.lowC, units)}
-          {h.gustKmh != null && h.gustKmh >= 30 ? (
-            <>
-              <span aria-hidden="true"> · </span>Gusts {fmtSpeed(h.gustKmh, units)}
-            </>
           ) : null}
         </p>
       </div>
@@ -180,8 +280,14 @@ function Brief() {
     s.done.then(() => setSpeaking((cur) => (cur === s ? null : cur)));
   };
   return (
-    <section className="vy-brief" aria-label="Brief">
-      <h1>{today.brief.headline}</h1>
+    <section className="vy-card vy-brief" aria-label="Today's brief">
+      <div className="vy-card-head">
+        <IconTile icon="guide" hue="gold" />
+        <div>
+          <p className="vy-card-kicker">Today&apos;s brief</p>
+          <h1>{today.brief.headline}</h1>
+        </div>
+      </div>
       <p>{today.brief.sentences.join(" ")}</p>
       {speak ? (
         <Button icon={speaking ? "stop" : "speaker"} onClick={toggle}>
@@ -189,6 +295,120 @@ function Brief() {
         </Button>
       ) : null}
     </section>
+  );
+}
+
+const AQI_TILE_TONE: Record<string, Tone | undefined> = { good: undefined, moderate: "notice", usg: "caution", unhealthy: "danger", "very-unhealthy": "danger", hazardous: "danger" };
+
+/** Four readings at a glance. A reading that is missing says so: no data is never shown as "low" or "good". */
+function Tiles() {
+  const { world, today, at, place, saved, go } = useStore();
+  const units = saved.prefs.units;
+  const zone = place.zone;
+  const aqi = world.air?.current.usAqi ?? null;
+  const cat = aqi != null ? aqiCategory(aqi) : null;
+  const day0 = startOfLocalDay(at, zone);
+  const uvPeak = world.weather ? maxOf(hoursBetween(world.weather, day0, day0 + 24 * HOUR), (p) => p.uv) : null;
+  const uv = uvPeak != null ? uvBand(uvPeak) : null;
+  const pm = world.air?.current.pm25 ?? null;
+  const smokeAlert = world.alerts.alerts.some((a) => /smoke|air quality/i.test(a.event) && alertState(a, world.now) !== "ended");
+  const windF = today.findings.find((f) => f.dimension === "wind");
+  const sun = sunTimes(day0, place.lat, place.lon);
+  const next = sunTimes(day0 + 24 * HOUR, place.lat, place.lon);
+  const light =
+    sun.sunrise != null && at < sun.sunrise
+      ? { label: "Sunrise", icon: "sunrise", t: sun.sunrise }
+      : sun.sunset != null && at < sun.sunset
+        ? { label: "Sunset", icon: "sunset", t: sun.sunset }
+        : next.sunrise != null
+          ? { label: "Sunrise", icon: "sunrise", t: next.sunrise }
+          : null;
+  return (
+    <div className="vy-tiles" role="group" aria-label="At a glance">
+      <Tile
+        icon="leaf"
+        hue="green"
+        label="Air quality"
+        value={cat ? cat.label : "No data"}
+        sub={aqi != null ? `AQI ${Math.round(aqi)}${world.air?.prov.kind === "model" ? ", modeled" : ""}` : "Unknown is not good"}
+        tone={cat ? AQI_TILE_TONE[cat.key] : "unknown"}
+        onClick={() => go("guard")}
+      />
+      <Tile icon="sun" hue="gold" label="UV" value={uv ? uv.label : "No data"} sub={uvPeak != null ? `Peaks at ${Math.round(uvPeak)}` : "Not reported"} tone={uv ? (uvPeak != null && uvPeak >= 8 ? "caution" : undefined) : "unknown"} />
+      <Tile icon="pollen" hue="violet" label="Pollen" value="No data" sub="No source here" tone="unknown" />
+      <Tile
+        icon="smoke"
+        hue="coral"
+        label="Smoke"
+        value={smokeAlert ? "Alert active" : pm != null ? `${Math.round(pm * 10) / 10}` : "No data"}
+        sub={pm != null ? `PM2.5 ${smokeAlert ? `${Math.round(pm * 10) / 10} ` : ""}µg/m³${world.air?.prov.kind === "model" ? ", modeled" : ""}` : "Not reported"}
+        tone={smokeAlert ? "danger" : pm == null ? "unknown" : cat ? AQI_TILE_TONE[cat.key] : undefined}
+        onClick={() => go("guard")}
+      />
+      <Tile
+        icon="wind"
+        hue="blue"
+        label="Wind"
+        value={today.hero.windKmh != null ? fmtSpeed(today.hero.windKmh, units) : "No data"}
+        sub={today.hero.gustKmh != null ? `Gusts ${fmtSpeed(today.hero.gustKmh, units)}` : "Gusts unknown"}
+        tone={windF && ACTION_RANK[windF.action] >= ACTION_RANK["extra-caution"] ? ACTION_TONE[windF.action] : today.hero.windKmh == null ? "unknown" : undefined}
+      />
+      <Tile icon={light?.icon ?? "today"} hue="gold" label={light?.label ?? "Daylight"} value={light ? fmtClock(light.t, zone) : "No data"} sub={light ? relativeDay(light.t, world.now, zone) : sun.polar === "day" ? "The sun does not set today" : "The sun does not rise today"} tone={light ? undefined : "unknown"} />
+    </div>
+  );
+}
+
+/** The short list: wear, carry, when, and what to watch. Each line comes from a rule shown in full further down. */
+function Recommendations() {
+  const { today, place, world, saved } = useStore();
+  const groups = today.clothingGroups;
+  const best = today.windows[0];
+  const lead = today.lead && ACTION_RANK[today.lead.action] >= ACTION_RANK["extra-caution"] ? today.lead : null;
+  const preset = ACTIVITY_PRESETS[saved.outing.activity];
+  const names = (items: GearItem[], n: number) => items.slice(0, n).map((i, k) => (k === 0 ? i.label : i.label.charAt(0).toLowerCase() + i.label.slice(1))).join(", ");
+  const lines: { icon: string; hue: "teal" | "gold" | "green" | "coral" | "blue"; label: string; text: string }[] = [];
+  if (groups?.wear.length) lines.push({ icon: "coat", hue: "teal", label: "Wear", text: names(groups.wear, 3) });
+  if (groups?.carry.length) lines.push({ icon: "bag", hue: "blue", label: "Carry", text: names(groups.carry, 3) });
+  lines.push(
+    best
+      ? { icon: "clock", hue: "green", label: `Best time for a ${preset.label.toLowerCase()}`, text: `${relativeDay(best.start, world.now, place.zone)} ${fmtHourRange(best.start, best.end, place.zone)}` }
+      : { icon: "clock", hue: "green", label: `Best time for a ${preset.label.toLowerCase()}`, text: world.weather ? "No comfortable stretch in the next 36 hours" : "No forecast to judge from" },
+  );
+  if (lead) lines.push({ icon: "alert", hue: "coral", label: "Watch for", text: lead.headline });
+  return (
+    <section className="vy-card" aria-label="Today's recommendations">
+      <div className="vy-card-head">
+        <IconTile icon="check" hue="teal" />
+        <h2>Today&apos;s recommendations</h2>
+      </div>
+      <ul className="vy-recs">
+        {lines.map((l) => (
+          <li key={l.label}>
+            <span className={`vy-rec-icon vy-hue-${l.hue}`}>
+              <Icon name={l.icon} size={22} />
+            </span>
+            <span>
+              <small>{l.label}</small>
+              <strong>{l.text}</strong>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function QuickActions() {
+  const { go, open } = useStore();
+  return (
+    <div className="vy-acts" role="group" aria-label="Go to">
+      <ActionTile icon="plan" hue="teal" label="Plan a route" sub="Time, water, packing" onClick={() => go("plan")} />
+      <ActionTile icon="heart" hue="violet" label="Health check-in" sub="How you feel today" onClick={() => go("health")} />
+      <ActionTile icon="guard" hue="green" label="Alerts and air" sub="Coast, water, smoke" onClick={() => go("guard")} />
+      <ActionTile icon="compass" hue="blue" label="Navigate" sub="Compass, lost mode" onClick={() => go("navigate")} />
+      <ActionTile icon="guide" hue="gold" label="Ask the Guide" sub="Answers with sources" onClick={() => go("guide")} />
+      <ActionTile icon="phone" hue="coral" label="Emergency" sub="911 and first steps" onClick={() => open({ kind: "help" })} />
+    </div>
   );
 }
 
@@ -265,7 +485,7 @@ function Outfit() {
 
 function Windows() {
   const { today, place, world, saved } = useStore();
-  if (!today.windows.length) return null;
+  if (!today.windows.length) return <></>;
   const preset = ACTIVITY_PRESETS[saved.outing.activity];
   return (
     <Section title={`Best times for a ${preset.label.toLowerCase()}`} aside={<span className="vy-muted">Next 36 hours</span>}>
@@ -373,53 +593,99 @@ export function SourceList() {
   );
 }
 
+/** One block of the Today page. `n` is its place when the two columns fold into one on a phone. */
+function Slot({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <div className="vy-slot" style={{ order: n }}>
+      {children}
+    </div>
+  );
+}
+
 export default function Today() {
   const { today, world, place, at, setAt, saved, refresh, worldStatus, host, open } = useStore();
   const units = saved.prefs.units;
   return (
     <div className="vy-today">
       <Hero />
-      <Ribbon hours={today.ribbon} place={place} now={world.now} at={at} onPick={setAt} units={units} />
       <div className="vy-page vy-today-grid">
         <div className="vy-col-a">
+          <Slot n={1}>
+            <Brief />
+          </Slot>
+          <Slot n={2}>
+            <Tiles />
+          </Slot>
           {today.clockNote ? (
-            <Callout tone="unknown" icon={world.demo ? "info" : "clock"} title={world.demo ? "Demo scenario" : "Not live"}>
-              <p>{today.clockNote}</p>
-              <div className="vy-callout-actions">
-                <Button onClick={() => open({ kind: "place" })} icon="pin">
+            <Slot n={5}>
+              <NotLiveNote>
+                {" "}
+                <button type="button" className="vy-link" onClick={() => open({ kind: "place" })}>
                   Places and demos
-                </Button>
+                </button>
                 {host.fetch && !world.demo ? (
-                  <Button onClick={refresh} icon="refresh">
-                    Try again
-                  </Button>
+                  <>
+                    {" "}
+                    <button type="button" className="vy-link" onClick={refresh}>
+                      Try again
+                    </button>
+                  </>
                 ) : null}
-              </div>
-            </Callout>
+              </NotLiveNote>
+            </Slot>
           ) : null}
-          <Brief />
-          <AlertTray />
-          <Outfit />
-          <Windows />
+          <Slot n={6}>
+            <AlertTray />
+          </Slot>
+          <Slot n={7}>
+            <section className="vy-card vy-card-flush" aria-label="Hour by hour">
+              <div className="vy-card-head">
+                <IconTile icon="clock" hue="blue" />
+                <div>
+                  <h2>Hour by hour</h2>
+                  <p className="vy-card-sub">Tap an hour to see it on the picture above.</p>
+                </div>
+              </div>
+              <Ribbon hours={today.ribbon} place={place} now={world.now} at={at} onPick={setAt} units={units} />
+            </section>
+          </Slot>
+          <Slot n={8}>
+            <Outfit />
+          </Slot>
+          <Slot n={9}>
+            <Windows />
+          </Slot>
         </div>
         <div className="vy-col-b">
-          <Section title="Conditions, one at a time" lead="Each line stands on its own. A good reading in one never cancels a warning in another, and there is no overall score.">
-            <FindingRows findings={today.findings} />
-          </Section>
-          {world.weather ? (
-            <Section title="The days ahead">
-              <WeekAhead days={world.weather.daily} zone={place.zone} now={world.now} units={units} />
+          <Slot n={3}>
+            <Recommendations />
+          </Slot>
+          <Slot n={4}>
+            <QuickActions />
+          </Slot>
+          <Slot n={10}>
+            <Section title="Conditions, one at a time" lead="Each line stands on its own. A good reading in one never cancels a warning in another, and there is no overall score.">
+              <FindingRows findings={today.findings} />
             </Section>
+          </Slot>
+          {world.weather ? (
+            <Slot n={11}>
+              <Section title="The days ahead">
+                <WeekAhead days={world.weather.daily} zone={place.zone} now={world.now} units={units} />
+              </Section>
+            </Slot>
           ) : null}
-          <Section title="What was checked">
-            {today.source ? <SourceNote text={today.source.text} state={today.source.state} /> : <SourceNote text="No forecast source answered." state="stale" />}
-            <SourceList />
-            {worldStatus === "live" ? (
-              <Button onClick={refresh} icon="refresh">
-                Refresh
-              </Button>
-            ) : null}
-          </Section>
+          <Slot n={12}>
+            <Section title="What was checked">
+              {today.source ? <SourceNote text={today.source.text} state={today.source.state} /> : <SourceNote text="No forecast source answered." state="stale" />}
+              <SourceList />
+              {worldStatus === "live" ? (
+                <Button onClick={refresh} icon="refresh">
+                  Refresh
+                </Button>
+              ) : null}
+            </Section>
+          </Slot>
         </div>
       </div>
     </div>

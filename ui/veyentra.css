@@ -1,11 +1,12 @@
 /*
  * Veyentra — design tokens and components.
  *
- * Direction: a field instrument. The sky is the one loud thing; everything under
- * it is a quiet ledger of hairlines, engraved numerals (Marcellus) and plain
- * sentences (Inter). Color is reserved for meaning: teal for the app's own
- * controls, sunrise gold for sun and warmth, and the tone colors for actions.
- * Nothing is ever colored "safe".
+ * Direction, from the design boards: dusk over the Cascades. Deep teal-navy glass
+ * cards with a lit edge, a painted scene behind the forecast, sunrise gold for the
+ * place you are and the thing you picked, and a small lit square behind each icon.
+ * Wordmark in Marcellus; everything else in Inter. Colour still carries meaning:
+ * the tone colours belong to actions, coral is reserved for emergency, and nothing
+ * is ever coloured "safe".
  */
 
 @font-face {
@@ -34,39 +35,55 @@
   --r-l: 22px;
   --pad: 1.25rem;
 
-  /* dark is the default: the app is used outdoors at dawn and dusk as much as at noon */
-  --bg: #0b1726;
-  --surface: #12263b;
-  --surface-2: #1a3149;
-  --line: rgba(201, 220, 229, 0.14);
-  --line-2: rgba(201, 220, 229, 0.3);
-  --ink: #f4f1e8;
-  --ink-2: #b9c8d3;
-  --ink-3: #8b9eae;
-  --accent: #5cc4b0;
-  --accent-bg: #176b6a;
+  /* dark is the default: the boards are dusk, and the app is used at dawn and dusk as much as at noon */
+  --bg: #06131d;
+  --page: radial-gradient(70rem 34rem at 78% -6rem, rgba(34, 104, 116, 0.34), transparent 62%), radial-gradient(60rem 30rem at -10% 30%, rgba(20, 66, 92, 0.28), transparent 60%),
+    linear-gradient(180deg, #06131d 0%, #081b28 46%, #06141e 100%);
+  --surface: #10293a;
+  --surface-2: #183a4d;
+  --card: linear-gradient(180deg, rgba(29, 70, 84, 0.72) 0%, rgba(13, 38, 51, 0.9) 100%);
+  --card-line: rgba(108, 216, 206, 0.27);
+  --card-glow: 0 0 0 1px rgba(2, 9, 14, 0.5), 0 16px 36px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --line: rgba(164, 224, 228, 0.14);
+  --line-2: rgba(164, 224, 228, 0.32);
+  --ink: #f6f3ea;
+  --ink-2: #c6d6db;
+  --ink-3: #94aab2;
+  --accent: #62d8ca;
+  --accent-bg: #14807c;
   --on-accent: #ffffff;
+  --gold: #f2b760;
+  --gold-2: #ffd98a;
   --sun: #f2b760;
-  --rain: #6fb5d6;
-  --focus: #f2b760;
-  --hover: rgba(201, 220, 229, 0.06);
+  --rain: #7cc4f2;
+  --focus: #ffd98a;
+  --hover: rgba(164, 224, 228, 0.08);
 
-  --danger: #f58a78;
-  --danger-bg: rgba(245, 138, 120, 0.13);
-  --danger-solid: #b53730;
-  --caution: #f2b760;
-  --caution-bg: rgba(242, 183, 96, 0.13);
-  --notice: #5cc4b0;
-  --notice-bg: rgba(92, 196, 176, 0.12);
-  --unknown: #a9b7c3;
-  --unknown-bg: rgba(169, 183, 195, 0.1);
+  --danger: #ff9a86;
+  --danger-bg: rgba(255, 122, 100, 0.14);
+  --danger-solid: #c8402f;
+  --caution: #f6c06a;
+  --caution-bg: rgba(242, 183, 96, 0.14);
+  --notice: #62d8ca;
+  --notice-bg: rgba(98, 216, 202, 0.12);
+  --unknown: #aebdc6;
+  --unknown-bg: rgba(174, 189, 198, 0.1);
 
-  --series: #5cc4b0;
-  --grid: rgba(201, 220, 229, 0.12);
+  --series: #62d8ca;
+  --grid: rgba(164, 224, 228, 0.12);
+
+  --h-teal: #62d8ca;
+  --h-gold: #f2b760;
+  --h-coral: #ff8f78;
+  --h-green: #74de9c;
+  --h-violet: #c6a8ff;
+  --h-blue: #80c8f4;
+  --act-base: #0a2231;
 
   position: relative;
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--page);
+  background-attachment: fixed;
   color: var(--ink);
   font: 400 0.9375rem/1.5 var(--f-ui);
   font-feature-settings: "cv11", "ss03";
@@ -77,42 +94,57 @@
 }
 
 .vy[data-theme="light"] {
-  --bg: #f7f5ee;
+  --bg: #f3f1e9;
+  --page: radial-gradient(70rem 34rem at 78% -6rem, rgba(242, 183, 96, 0.2), transparent 62%), linear-gradient(180deg, #f6f4ec, #efede4);
   --surface: #ffffff;
   --surface-2: #eceae0;
+  --card: linear-gradient(180deg, #ffffff, #fbfaf5);
+  --card-line: rgba(11, 23, 38, 0.1);
+  --card-glow: 0 1px 2px rgba(11, 23, 38, 0.05), 0 12px 30px rgba(11, 23, 38, 0.07);
   --line: rgba(11, 23, 38, 0.11);
   --line-2: rgba(11, 23, 38, 0.24);
   --ink: #0b1726;
   --ink-2: #3f4d5c;
-  --ink-3: #636f7b;
-  --accent: #176b6a;
+  --ink-3: #5f6b77;
+  --accent: #12706c;
   --accent-bg: #176b6a;
+  --gold: #a4640a;
+  --gold-2: #8a5206;
   --sun: #b46f12;
-  --rain: #3b82ab;
+  --rain: #2f7aa6;
   --focus: #176b6a;
   --hover: rgba(11, 23, 38, 0.045);
 
   --danger: #b53730;
   --danger-bg: #f8e6e2;
+  --danger-solid: #b53730;
   --caution: #8a4d00;
   --caution-bg: #faeed6;
-  --notice: #176b6a;
+  --notice: #12706c;
   --notice-bg: #e1efed;
   --unknown: #53606d;
   --unknown-bg: #eceae2;
 
   --series: #176b6a;
   --grid: rgba(11, 23, 38, 0.1);
+
+  --h-teal: #12706c;
+  --h-gold: #a4640a;
+  --h-coral: #b8402f;
+  --h-green: #1e7a45;
+  --h-violet: #6a45b8;
+  --h-blue: #1f6fa8;
+  --act-base: #ffffff;
   color-scheme: light;
 }
 
 html:has(.vy[data-theme="light"]),
 html:has(.vy[data-theme="light"]) body {
-  background: #f7f5ee;
+  background: #f3f1e9;
 }
 html:has(.vy[data-theme="dark"]),
 html:has(.vy[data-theme="dark"]) body {
-  background: #0b1726;
+  background: #06131d;
 }
 
 :where(.vy) *,
@@ -218,7 +250,6 @@ html:has(.vy[data-theme="dark"]) body {
 }
 
 /* ───────── frame ───────── */
-
 .vy-frame {
   position: relative;
   min-height: 100dvh;
@@ -231,112 +262,86 @@ html:has(.vy[data-theme="dark"]) body {
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
   height: calc(var(--top-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) max(0.9rem, env(safe-area-inset-right, 0px)) 0 max(0.9rem, env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  padding: env(safe-area-inset-top, 0px) max(0.5rem, env(safe-area-inset-right, 0px)) 0 max(0.5rem, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 76%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  backdrop-filter: blur(18px) saturate(1.3);
   border-bottom: 1px solid var(--line);
-  transition:
-    background 0.2s,
-    border-color 0.2s;
 }
-.vy-top-over {
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  border-bottom-color: transparent;
-  color: #fff;
+.vy-topbtn {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
 }
-.vy-place {
+.vy-topbtn:hover {
+  background: var(--hover);
+}
+.vy-topbtn[aria-current="page"] {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.vy-top-menu {
+  justify-self: start;
+}
+.vy-top-ask {
+  display: none;
+}
+.vy-wordmark {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
+  gap: 0.45rem;
   min-height: 2.75rem;
-}
-.vy-place-mark {
-  flex: none;
-  display: grid;
-}
-.vy-place-text {
-  display: grid;
-  min-width: 0;
-  line-height: 1.15;
-}
-.vy-place-name {
-  font: 400 1.25rem/1.15 var(--f-display);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vy-place-sub {
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vy-top-over .vy-place-sub {
-  color: rgba(255, 255, 255, 0.82);
-}
-.vy-top-over .vy-place {
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+  font: 400 1.42rem/1 var(--f-display);
+  letter-spacing: 0.015em;
 }
 .vy-top-actions {
+  justify-self: end;
   display: flex;
-  gap: 0.4rem;
-  flex: none;
+  align-items: center;
+  gap: 0.1rem;
 }
-.vy-pill {
+.vy-badge {
+  position: absolute;
+  top: 0.28rem;
+  right: 0.2rem;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: #e2584a;
+  color: #fff;
+  font: 700 0.68rem/1.1rem var(--f-ui);
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.vy-help {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  height: 2.5rem;
-  padding: 0 0.8rem;
+  gap: 0.32rem;
+  height: 2.4rem;
+  padding: 0 0.78rem 0 0.62rem;
+  margin-left: 0.2rem;
   border-radius: 999px;
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.88rem;
-  border: 1px solid var(--line-2);
-  background: var(--surface);
-}
-.vy-pill-icon {
-  width: 2.5rem;
-  padding: 0;
-  justify-content: center;
-}
-.vy-pill[aria-current="page"] {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-.vy-pill-help {
   color: #fff;
-  background: var(--danger-solid);
-  border-color: transparent;
+  background: linear-gradient(180deg, #e55f4f, #b93a2e);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 176, 160, 0.4),
+    0 6px 16px rgba(190, 58, 46, 0.34);
 }
-.vy-top-over .vy-pill:not(.vy-pill-help) {
-  background: rgba(11, 23, 38, 0.46);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.24);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-@media (max-width: 21.5rem) {
-  .vy-pill:not(.vy-pill-help) span {
+@media (max-width: 23.9rem) {
+  .vy-wordmark span {
     display: none;
   }
 }
-@media (max-width: 59.99rem) {
-  .vy:not([data-route="today"]) .vy-place-mark {
-    display: none;
-  }
-}
-
 .vy-tabs {
   position: fixed;
   left: 0;
@@ -347,37 +352,44 @@ html:has(.vy[data-theme="dark"]) body {
   grid-template-columns: repeat(5, 1fr);
   height: calc(var(--tabs-h) + env(safe-area-inset-bottom, 0px));
   padding: 0 max(0.25rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(0.25rem, env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
   border-top: 1px solid var(--line);
 }
 .vy-tabs button {
-  position: relative;
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.15rem;
+  gap: 0.1rem;
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--ink-3);
 }
+.vy-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  border-radius: 999px;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
 .vy-tabs button[aria-current="page"] {
-  color: var(--ink);
+  color: var(--gold);
 }
-.vy-tabs button[aria-current="page"] .vy-icon {
-  color: var(--accent);
+.vy-tabs button[aria-current="page"] .vy-tab-icon {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 30%, transparent), color-mix(in srgb, var(--gold) 10%, transparent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--gold) 22%, transparent);
 }
-.vy-tabs button[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 1.75rem;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--accent);
+@media (min-width: 40rem) {
+  .vy-top-ask {
+    display: grid;
+  }
 }
-
 @media (min-width: 60rem) {
   .vy-rail {
     position: fixed;
@@ -387,29 +399,42 @@ html:has(.vy[data-theme="dark"]) body {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    padding: 1.25rem 0.9rem;
+    padding: 1.4rem 0.9rem 1.1rem;
     border-right: 1px solid var(--line);
     background: var(--bg);
   }
+  .vy[data-theme="light"] .vy-rail {
+    background: var(--surface);
+  }
+  @media (min-height: 50rem) {
+    /* a tall rail has room for the walker under the list */
+    .vy[data-theme="dark"] .vy-rail {
+      background:
+        linear-gradient(180deg, var(--bg) 0%, var(--bg) 60%, color-mix(in srgb, var(--bg) 34%, transparent) 82%, color-mix(in srgb, var(--bg) 72%, transparent) 100%),
+        var(--vy-brand-img, none) 27% 100% / auto 36% no-repeat,
+        var(--bg);
+    }
+  }
   .vy-rail-brand {
-    display: flex;
-    gap: 0.7rem;
-    align-items: center;
-    padding: 0 0.4rem 0.75rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.2rem 0.4rem 0.9rem;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
   }
   .vy-rail-brand strong {
-    display: block;
-    font: 400 1.6rem/1.1 var(--f-display);
+    font: 400 1.9rem/1.1 var(--f-display);
+    letter-spacing: 0.02em;
   }
   .vy-rail-brand span {
-    display: block;
-    font-size: 0.74rem;
-    color: var(--ink-3);
+    font-size: 0.78rem;
+    color: var(--gold);
     line-height: 1.3;
   }
   .vy-rail-items {
     display: grid;
-    gap: 0.15rem;
+    gap: 0.2rem;
     align-content: start;
     flex: 1;
   }
@@ -417,21 +442,23 @@ html:has(.vy[data-theme="dark"]) body {
     display: flex;
     gap: 0.7rem;
     align-items: center;
-    padding: 0.65rem 0.75rem;
-    border-radius: 12px;
+    padding: 0.68rem 0.8rem;
+    border-radius: 13px;
     font-weight: 500;
     color: var(--ink-2);
+    border: 1px solid transparent;
   }
   .vy-rail-item:hover {
     background: var(--hover);
   }
   .vy-rail-item[aria-current="page"] {
-    background: var(--surface-2);
-    color: var(--ink);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 22%, transparent), color-mix(in srgb, var(--gold) 8%, transparent));
+    border-color: color-mix(in srgb, var(--gold) 50%, transparent);
+    color: var(--gold-2);
     font-weight: 600;
   }
-  .vy-rail-item[aria-current="page"] .vy-icon {
-    color: var(--accent);
+  .vy[data-theme="light"] .vy-rail-item[aria-current="page"] {
+    color: var(--gold);
   }
   .vy-rail hr {
     border: 0;
@@ -443,74 +470,277 @@ html:has(.vy[data-theme="dark"]) body {
     margin-left: var(--rail);
     padding-bottom: 0;
   }
-  .vy-tabs {
+  .vy-tabs,
+  .vy-top-menu,
+  .vy-wordmark,
+  .vy-top-ask {
     display: none;
   }
-  .vy-place-mark,
-  .vy-top-actions .vy-pill:not(.vy-pill-help) {
-    display: none;
+  .vy-top {
+    grid-template-columns: 1fr;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .vy-top-actions {
+    pointer-events: auto;
+    padding: 0.2rem 0.3rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
   }
   .vy {
     --pad: 2rem;
   }
 }
 
-/* ───────── hero: the living sky ───────── */
-
+/* ───────── hero: the painted sky ───────── */
+.vy-scene {
+  display: block;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vy-scene.is-in {
+  opacity: 1;
+}
 .vy-hero {
   position: relative;
-  height: clamp(21rem, 58svh, 30rem);
-  margin-top: calc(-1 * (var(--top-h) + env(safe-area-inset-top, 0px)));
+  height: clamp(19.5rem, 47svh, 26rem);
   overflow: hidden;
-  background: #0b1726;
+  isolation: isolate;
+  background: #0a1826;
   color: #fff;
 }
-.vy-hero-art {
+.vy-hero-art,
+.vy-hero-img,
+.vy-hero-fore,
+.vy-hero-dim,
+.vy-hero-scrim,
+.vy-flash {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.vy-hero-art {
   display: block;
+}
+.vy-hero-img {
+  object-position: 22% 40%;
+}
+.vy-hero-fore {
+  display: none;
+  object-position: 0% 100%;
+  pointer-events: none;
+}
+.vy-hero-dim {
+  background: #040c16;
+}
+.vy-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(4, 12, 20, 0.34) 0%, rgba(4, 12, 20, 0) 24%, rgba(4, 12, 20, 0) 40%, rgba(4, 12, 20, 0.62) 80%, var(--bg) 100%),
+    linear-gradient(90deg, rgba(4, 12, 20, 0.46), rgba(4, 12, 20, 0) 66%);
 }
 .vy-hero-text {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 0 var(--pad) 1.1rem;
-  text-shadow: 0 1px 14px rgba(4, 10, 18, 0.55);
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  padding: 0 var(--pad) 1.9rem;
+  text-shadow: 0 1px 12px rgba(3, 9, 16, 0.62);
 }
-.vy-hero-when {
+.vy-hero-greet {
+  font: 600 1rem/1.3 var(--f-ui);
+  color: rgba(255, 255, 255, 0.92);
+}
+.vy-hero-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 2.5rem;
+  margin-left: -0.15rem;
+  font: 600 1.2rem/1.2 var(--f-ui);
+}
+.vy-hero-place .vy-icon:first-child {
+  color: var(--gold-2, #ffd98a);
+}
+.vy-hero-place small {
+  margin-left: 0.45rem;
+  font-weight: 400;
+  font-size: 0.9rem;
+  opacity: 0.86;
+}
+.vy-hero-now {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.9rem;
+}
+.vy-hero-temp {
+  font: 700 5.4rem/0.86 var(--f-ui);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.vy-hero-side {
+  display: grid;
+  gap: 0.2rem;
+  padding-bottom: 0.2rem;
+}
+.vy-hero-cond {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font: 600 1.2rem/1.2 var(--f-ui);
+}
+.vy-hero-cond .vy-icon {
+  color: #ffd98a;
+}
+.vy-hero-hl {
+  display: flex;
+  gap: 0.85rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.vy-hero-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  font-size: 0.9rem;
+  gap: 0.15rem 0.3rem;
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.92);
 }
 .vy-hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+  margin-left: 0.3rem;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  background: rgba(11, 23, 38, 0.55);
+  background: rgba(6, 19, 29, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.26);
   font-size: 0.75rem;
+  font-weight: 600;
   text-shadow: none;
 }
-.vy-hero-temp {
-  font: 400 6rem/0.95 var(--f-display);
-  letter-spacing: -0.01em;
-  margin: 0.1rem 0 0 -0.06em;
+/* the walker's ledge takes the light of the scene behind it */
+.vy-hero[data-scene*="night"] .vy-hero-fore {
+  filter: brightness(0.5) saturate(0.6) hue-rotate(-12deg);
 }
-.vy-hero-cond {
-  font: 400 1.6rem/1.2 var(--f-display);
+.vy-hero[data-scene$="cloudy"] .vy-hero-fore,
+.vy-hero[data-scene$="rain"] .vy-hero-fore,
+.vy-hero[data-scene$="fog"] .vy-hero-fore,
+.vy-hero[data-scene$="snow"] .vy-hero-fore {
+  filter: brightness(0.7) saturate(0.66);
 }
-.vy-hero-meta {
-  margin-top: 0.3rem;
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.92);
+.vy-hero[data-scene$="smoke"] .vy-hero-fore {
+  filter: brightness(0.58) sepia(0.4) saturate(0.9);
+}
+.vy-hero[data-scene$="day"] .vy-hero-fore {
+  filter: brightness(1.12) saturate(0.95);
+}
+/* rain and snow fall over the still picture */
+.vy-fall {
+  position: absolute;
+  left: 0;
+  top: -180px;
+  width: 100%;
+  height: calc(100% + 360px);
+  pointer-events: none;
+}
+.vy-fall-rain {
+  animation: vy-fall-rain 0.62s linear infinite;
+}
+.vy-fall-rain.is-far {
+  animation-duration: 0.9s;
+  opacity: 0.6;
+}
+.vy-fall-snow {
+  animation: vy-fall-snow 7s linear infinite;
+}
+.vy-fall-snow.is-far {
+  animation-duration: 12s;
+  opacity: 0.7;
+}
+@keyframes vy-fall-rain {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-30px, 180px, 0); /* 180 × tan(9.46°): one tile along the skew */
+  }
+}
+@keyframes vy-fall-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(40px, 180px, 0); /* 180 × tan(12.53°) */
+  }
+}
+.vy-flash {
+  background: #e9f0ff;
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: vy-flash 11s linear infinite;
+}
+@keyframes vy-flash {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  91% {
+    opacity: 0.55;
+  }
+  92% {
+    opacity: 0.08;
+  }
+  93.5% {
+    opacity: 0.4;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+.vy[data-motion="reduce"] .vy-fall,
+.vy[data-motion="reduce"] .vy-flash {
+  animation: none;
+}
+@media (min-width: 48rem) {
+  .vy-hero {
+    height: clamp(23rem, 50svh, 31rem);
+  }
+  .vy-hero-fore {
+    display: block;
+  }
+  .vy-hero-img {
+    object-position: 50% 44%;
+  }
+  .vy-hero:has(.vy-hero-fore) .vy-hero-text {
+    left: 46%;
+    padding-bottom: 2.6rem;
+  }
+  .vy-hero-greet {
+    font: 700 2.3rem/1.1 var(--f-ui);
+    letter-spacing: -0.015em;
+    margin-bottom: 0.2rem;
+  }
+  .vy-hero-temp {
+    font-size: 6.2rem;
+  }
 }
 
 /* ambient motion in the scene */
@@ -724,37 +954,67 @@ html:has(.vy[data-theme="dark"]) body {
   min-height: 2.6rem;
 }
 
-/* ───────── page and sections ───────── */
-
+/* ───────── page, cards and sections ───────── */
 .vy-page {
   max-width: 46rem;
   margin: 0 auto;
-  padding: 1.25rem var(--pad) 3rem;
+  padding: 1rem var(--pad) 3rem;
   display: grid;
-  gap: 2rem;
+  gap: 1rem;
+}
+.vy-today .vy-page {
+  position: relative;
+  margin-top: -1.1rem;
+  padding-top: 0;
 }
 .vy-col-a,
 .vy-col-b {
   display: grid;
-  gap: 2rem;
+  gap: 1rem;
   min-width: 0;
   align-content: start;
 }
-.vy-today-grid {
-  gap: 2rem;
+.vy-slot {
+  display: grid;
+  min-width: 0;
+}
+.vy-slot:empty {
+  display: none;
+}
+@media (max-width: 77.99rem) {
+  /* on one column the two lists interleave, in the order each block carries */
+  .vy-today-grid > .vy-col-a,
+  .vy-today-grid > .vy-col-b {
+    display: contents;
+  }
 }
 @media (min-width: 78rem) {
   .vy-today-grid {
-    max-width: 80rem;
+    max-width: 82rem;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    gap: 3rem;
+    gap: 1.25rem;
     align-items: start;
   }
 }
-.vy-section {
+.vy-section,
+.vy-card {
   display: grid;
   gap: 0.85rem;
   min-width: 0;
+  padding: 1.1rem 1.1rem 1.2rem;
+  border-radius: var(--r-l);
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: var(--card-glow);
+}
+.vy-card-flush {
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0.4rem;
+  overflow: hidden;
+}
+.vy-card-flush > .vy-card-head {
+  padding: 0 1.1rem;
 }
 .vy-section-head {
   display: flex;
@@ -762,12 +1022,34 @@ html:has(.vy[data-theme="dark"]) body {
   justify-content: space-between;
   gap: 1rem;
 }
-.vy-section h2 {
-  font: 400 1.45rem/1.2 var(--f-display);
+.vy-section h2,
+.vy-card h2 {
+  font: 650 1.14rem/1.25 var(--f-ui);
+  letter-spacing: -0.005em;
 }
 .vy-section-aside {
   font-size: 0.85rem;
   text-align: right;
+}
+.vy-card-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+.vy-card-head > div {
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+.vy-card-kicker {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--gold);
+}
+.vy-card-sub {
+  font-size: 0.82rem;
+  color: var(--ink-3);
 }
 .vy-lead {
   color: var(--ink-2);
@@ -785,21 +1067,258 @@ html:has(.vy[data-theme="dark"]) body {
   font-size: 0.82rem;
   max-width: 64ch;
 }
-
 .vy-brief {
-  display: grid;
-  gap: 0.75rem;
   justify-items: start;
 }
 .vy-brief h1 {
-  font: 400 2.1rem/1.1 var(--f-display);
+  font: 700 1.36rem/1.2 var(--f-ui);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.vy-brief p {
-  font-size: 1.06rem;
+.vy-brief > p {
+  font-size: 1rem;
   line-height: 1.6;
   max-width: 60ch;
+  color: var(--ink-2);
   text-wrap: pretty;
+}
+
+/* lit icon squares, in the hues the boards use */
+.vy-hue-teal {
+  --hue: var(--h-teal);
+}
+.vy-hue-gold {
+  --hue: var(--h-gold);
+}
+.vy-hue-coral {
+  --hue: var(--h-coral);
+}
+.vy-hue-green {
+  --hue: var(--h-green);
+}
+.vy-hue-violet {
+  --hue: var(--h-violet);
+}
+.vy-hue-blue {
+  --hue: var(--h-blue);
+}
+.vy-itile {
+  flex: none;
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--hue);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--hue) 28%, transparent), color-mix(in srgb, var(--hue) 8%, transparent));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--hue) 48%, transparent),
+    0 0 18px color-mix(in srgb, var(--hue) 16%, transparent);
+}
+
+/* readings at a glance */
+.vy-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.vy-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.12rem;
+  min-width: 0;
+  padding: 0.85rem 0.4rem 0.8rem;
+  text-align: center;
+  border-radius: var(--r-m);
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: var(--card-glow);
+}
+.vy-tile-icon {
+  color: var(--hue);
+  margin-bottom: 0.15rem;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hue) 45%, transparent));
+}
+.vy-tile-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vy-tile-value {
+  font: 700 1.04rem/1.2 var(--f-ui);
+  color: var(--hue);
+  overflow-wrap: anywhere;
+}
+.vy-tile[class*="vy-tone-"] .vy-tile-value {
+  color: var(--tone);
+}
+.vy-tile.vy-tone-unknown .vy-tile-icon {
+  color: var(--ink-3);
+  filter: none;
+}
+.vy-tile-sub {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+button.vy-tile:hover,
+.vy-act:hover {
+  border-color: color-mix(in srgb, var(--hue) 70%, transparent);
+}
+
+/* the things people come here to do */
+.vy-acts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.vy-act {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.28rem;
+  min-width: 0;
+  padding: 0.95rem 0.4rem 0.85rem;
+  text-align: center;
+  border-radius: var(--r-m);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--hue) 30%, var(--act-base)), color-mix(in srgb, var(--hue) 8%, var(--act-base)));
+  border: 1px solid color-mix(in srgb, var(--hue) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.22);
+}
+.vy-act .vy-icon {
+  color: var(--hue);
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--hue) 50%, transparent));
+}
+.vy-act strong {
+  font-size: 0.86rem;
+  line-height: 1.2;
+}
+.vy-act small {
+  font-size: 0.7rem;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+/* the short list */
+.vy-recs {
+  list-style: none;
+  display: grid;
+}
+.vy-recs li {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+}
+.vy-recs li:first-child {
+  border-top: 0;
+  padding-top: 0.1rem;
+}
+.vy-rec-icon {
+  flex: none;
+  color: var(--hue);
+}
+.vy-recs li > span:last-child {
+  min-width: 0;
+  display: grid;
+}
+.vy-recs small {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+/* the picture and title at the top of a screen */
+.vy-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  gap: 0.8rem;
+  min-height: 6rem;
+  padding: 1.2rem var(--pad) 0.6rem;
+}
+.vy-head.has-scene {
+  min-height: clamp(11.5rem, 27svh, 17rem);
+  padding-bottom: 1.3rem;
+  color: #fff;
+}
+.vy-head-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-position: 50% 46%;
+}
+.vy-head[data-scene="brand"] .vy-head-img {
+  object-position: 20% 62%;
+}
+.vy-head[data-scene="trail"] .vy-head-img {
+  object-position: 50% 58%;
+}
+.vy-head.has-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(4, 12, 20, 0.3) 0%, rgba(4, 12, 20, 0.02) 34%, rgba(4, 12, 20, 0.64) 80%, var(--bg) 100%),
+    linear-gradient(90deg, rgba(4, 12, 20, 0.4), rgba(4, 12, 20, 0) 70%);
+}
+.vy-head-text {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  max-width: 46rem;
+  width: 100%;
+  margin: 0 auto;
+}
+.vy-head.has-scene .vy-head-text {
+  text-shadow: 0 1px 12px rgba(3, 9, 16, 0.62);
+}
+.vy-head.has-scene .vy-itile {
+  background: color-mix(in srgb, #06131d 62%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  --hue: #ffd98a;
+}
+.vy-head h1 {
+  font: 700 1.75rem/1.1 var(--f-ui);
+  letter-spacing: -0.015em;
+}
+.vy-head p {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  max-width: 48ch;
+  color: var(--ink-2);
+}
+.vy-head.has-scene p {
+  color: rgba(255, 255, 255, 0.92);
+}
+.vy-head + .vy-page {
+  padding-top: 0.4rem;
+}
+.vy-banner {
+  position: relative;
+  overflow: hidden;
+  height: 8.5rem;
+  margin: -1.1rem -1.1rem 0;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+}
+.vy-banner .vy-scene {
+  width: 100%;
+  height: 100%;
+}
+.vy-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(4, 12, 20, 0) 40%, color-mix(in srgb, var(--surface) 90%, transparent) 100%);
 }
 
 /* ───────── tags, buttons, links ───────── */
@@ -1238,7 +1757,8 @@ html:has(.vy[data-theme="dark"]) body {
   border-bottom: 1px solid var(--line);
 }
 .vy-sheet-head h2 {
-  font: 400 1.45rem/1.2 var(--f-display);
+  font: 700 1.3rem/1.2 var(--f-ui);
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .vy-sheet-danger .vy-sheet-head {
@@ -2029,7 +2549,7 @@ details[open] > summary .vy-alert-chev {
 }
 .vy-panel header h3 {
   margin: 0;
-  font: 400 1.15rem/1.2 var(--f-display);
+  font: 650 1.08rem/1.25 var(--f-ui);
 }
 .vy-panel header .vy-tag {
   flex: none;
@@ -2135,7 +2655,7 @@ details[open] > summary .vy-alert-chev {
   fill: var(--ink);
 }
 .vy-dial-deg {
-  font: 400 44px var(--f-display);
+  font: 700 42px var(--f-ui);
   fill: var(--ink);
 }
 .vy-dial-pt {
@@ -2161,7 +2681,8 @@ details[open] > summary .vy-alert-chev {
   color: var(--sun);
 }
 .vy-stepper h3 {
-  font: 400 2rem/1.1 var(--f-display);
+  font: 700 1.7rem/1.1 var(--f-ui);
+  letter-spacing: -0.01em;
   margin: 0;
 }
 .vy-stepper p {
@@ -2257,7 +2778,7 @@ details[open] > summary .vy-alert-chev {
   gap: 0.6rem;
   align-items: flex-start;
   margin: 0;
-  font: 400 1.5rem/1.2 var(--f-display);
+  font: 700 1.3rem/1.2 var(--f-ui);
 }
 .vy-triage > h3:first-child .vy-icon {
   color: var(--tone);
@@ -2405,7 +2926,7 @@ details[open] > summary .vy-alert-chev {
   width: 100%;
 }
 .vy-answer-a h2 {
-  font: 400 1.5rem/1.2 var(--f-display);
+  font: 700 1.3rem/1.2 var(--f-ui);
   text-wrap: balance;
 }
 .vy-answer-sum {
@@ -2419,6 +2940,150 @@ details[open] > summary .vy-alert-chev {
   border-radius: 12px;
   border: 1px dashed var(--line-2);
   width: 100%;
+}
+
+/* ───────── glass skin: controls and callouts in the board's manner ───────── */
+.vy-btn-primary {
+  background: linear-gradient(180deg, #1d9c95, #126c69);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(150, 240, 228, 0.34),
+    0 8px 18px rgba(8, 60, 62, 0.34);
+}
+.vy-btn-quiet {
+  border: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+.vy-btn-danger {
+  background: linear-gradient(180deg, #e55f4f, #b93a2e);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 176, 160, 0.4),
+    0 8px 18px rgba(190, 58, 46, 0.3);
+}
+.vy-chip {
+  background: color-mix(in srgb, var(--surface-2) 40%, transparent);
+}
+.vy-chip[aria-checked="true"],
+.vy-chip[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 30%, transparent), color-mix(in srgb, var(--gold) 12%, transparent));
+  color: var(--gold-2);
+  border-color: color-mix(in srgb, var(--gold) 62%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 16%, transparent);
+  font-weight: 600;
+}
+.vy[data-theme="light"] .vy-chip[aria-checked="true"],
+.vy[data-theme="light"] .vy-chip[aria-pressed="true"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--gold) 20%, #fff);
+}
+.vy-tray,
+.vy-callout {
+  border-radius: var(--r-l);
+  background:
+    linear-gradient(180deg, var(--tone-bg), transparent 140%),
+    var(--card);
+  border: 1px solid var(--tone-line);
+  box-shadow: var(--card-glow);
+}
+.vy-tray {
+  padding: 1.05rem 1.1rem;
+}
+.vy-tray.vy-tone-danger {
+  background: linear-gradient(170deg, #d6503f 0%, #9a2c22 100%);
+  border-color: rgba(255, 170, 150, 0.6);
+  color: #fff;
+  --tone: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 14px 30px rgba(150, 40, 30, 0.36);
+}
+.vy-tray.vy-tone-danger p,
+.vy-tray.vy-tone-danger .vy-link {
+  color: rgba(255, 255, 255, 0.94);
+}
+.vy-tray.vy-tone-danger .vy-tray-list button {
+  background: rgba(60, 12, 8, 0.34);
+  color: #fff;
+}
+.vy-tray.vy-tone-danger .vy-tray-list small,
+.vy-tray.vy-tone-danger .vy-tray-list .vy-icon {
+  color: rgba(255, 255, 255, 0.9);
+}
+.vy-tray-head > .vy-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  padding: 0.55rem;
+  margin: 0;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 44%, transparent);
+}
+.vy-tray h2 {
+  font: 650 1.08rem/1.3 var(--f-ui);
+}
+.vy-tray-list button {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.vy-row-icon {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 13px;
+  color: var(--accent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+.vy-row-icon[class*="vy-tone-"] {
+  color: var(--tone);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 24%, transparent), color-mix(in srgb, var(--tone) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 42%, transparent);
+}
+.vy-row-btn {
+  border-radius: 12px;
+}
+.vy-ribbon {
+  border-bottom: 0;
+}
+
+.vy-gear-group li button > .vy-icon {
+  box-sizing: content-box;
+  padding: 0.5rem;
+  border-radius: 12px;
+  color: var(--gold);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 20%, transparent), color-mix(in srgb, var(--gold) 5%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 42%, transparent);
+}
+.vy-gear-group.is-skip li button > .vy-icon {
+  color: var(--ink-3);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.vy-strip {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.62rem 0.9rem;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  background: var(--unknown-bg);
+  border: 1px dashed var(--line-2);
+}
+.vy-strip > .vy-icon {
+  margin-top: 0.12rem;
+  color: var(--unknown);
+}
+.vy-strip strong {
+  color: var(--ink);
+}
+.vy-strip .vy-link {
+  display: inline;
+  min-height: 0;
+  font-size: inherit;
 }
 
 /* server-rendered splash, shown until the app starts in the browser */

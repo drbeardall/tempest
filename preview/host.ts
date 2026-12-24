@@ -35,6 +35,8 @@ export function previewHost(hotData: () => unknown): Host {
   return {
     ...base,
     kind: "preview",
+    // The preview is served from wherever its page lives, so files are found relative to it.
+    asset: (path) => new URL(path, document.baseURI).href,
     fetch: live ? base.fetch : null,
     noFetchReason: "This preview can't reach live weather sources.",
     // The hosted frame refuses downloads the page starts itself; saving arrives with the downloads capability.

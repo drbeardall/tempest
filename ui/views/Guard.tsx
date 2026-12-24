@@ -89,8 +89,9 @@ function Air() {
   const points = useMemo(() => (air ? air.hourly.filter((p) => p.t >= world.now - HOUR && p.t <= world.now + 48 * HOUR).map((p) => ({ t: p.t, v: p.usAqi })) : []), [air, world.now]);
   const peak = points.reduce<{ t: number; v: number } | null>((best, p) => (p.v != null && (!best || p.v > best.v) ? { t: p.t, v: p.v } : best), null);
   const src = air ? sourceLine(air.prov, world.now, place.zone) : null;
+  const smoky = world.alerts.alerts.some((a) => /smoke/i.test(a.event));
   return (
-    <Section title="Air" aside={cat ? <ActionTag action={sensitive ? cat.sensitiveAction : cat.generalAction} /> : <ActionTag action="cannot-assess" />}>
+    <Section title="Air" banner={(aqi != null && aqi > 100) || smoky ? "valley-smoke" : undefined} aside={cat ? <ActionTag action={sensitive ? cat.sensitiveAction : cat.generalAction} /> : <ActionTag action="cannot-assess" />}>
       {air && aqi != null && cat ? (
         <>
           <div className="vy-figure-num">
@@ -161,6 +162,8 @@ function Coast() {
   const rip = useDiagram("rip-current");
   const cold = useDiagram("cold-water");
   const tides = world.tides;
+  // the grey surf picture when the sea is up or an official surf or wind statement is out
+  const rough = (world.marine?.current.waveHeightM ?? 0) >= 2.5 || world.alerts.alerts.some((a) => /surf|wind|flood|gale|storm/i.test(a.event));
   const from = world.now - 2 * HOUR;
   const to = world.now + 46 * HOUR;
   const curve = useMemo(() => (tides ? tideCurve(tides, from, to) : []), [tides, from, to]);
@@ -168,7 +171,7 @@ function Coast() {
   const flood = coastalAlerts(world.alerts.alerts).find((a) => eventMeta(a.event).domain === "flood" && a.onset != null && a.ends != null);
   if (!place.coastal) return null;
   return (
-    <Section title="Coast" lead="Six separate things: official statements, offshore waves, tides, cold water, rip currents and sneaker waves. A calm reading in one says nothing about the others.">
+    <Section title="Coast" banner={rough ? "wave-storm" : "wave"} lead="Six separate things: official statements, offshore waves, tides, cold water, rip currents and sneaker waves. A calm reading in one says nothing about the others.">
       {panels.map((p) => (
         <div key={p.id}>
           <Panel panel={p} />
