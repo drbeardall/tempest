@@ -1,5 +1,4 @@
-import TempestApp from "./tempest-client";
-
+import VeyentraApp from "./veyentra-client";
 export default function Home() {
-  return <TempestApp />;
+  return <VeyentraApp />;
 }

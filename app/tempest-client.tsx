@@ -210,7 +210,11 @@ export default function TempestApp() {
     const tideUrl = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=today&range=48&station=9435380&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&application=tempest&format=json";
     fetch(tideUrl)
       .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data: { predictions?: TideEvent[] }) => setTides(data.predictions ?? []))
+      .then((data) => {
+        if (data && typeof data === "object" && "predictions" in data && Array.isArray(data.predictions)) {
+          setTides(data.predictions.filter((event): event is TideEvent => event && typeof event.t === "string" && typeof event.v === "string" && ["H", "L"].includes(event.type)));
+        } else setTides([]);
+      })
       .catch(() => setTides([]));
   }, []);
 
@@ -372,12 +376,12 @@ export default function TempestApp() {
 
               <article className="panel metric-card pollen-card">
                 <div className="metric-top"><span className="metric-icon">✣</span><span>Allergies</span></div>
-                <div className="pollen-status"><strong>Provider ready</strong><span>Setup required</span></div>
-                <p>Tree, grass, weed, oak, alder, birch, and ragweed are supported through the Google Pollen adapter.</p>
+                <div className="pollen-status"><strong>Not assessed</strong><span>No pollen feed connected</span></div>
+                <p>Pollen forecasts require a separately configured, licensed provider. This prototype has no pollen measurements.</p>
                 <div className="pollen-bars" aria-label="Pollen categories awaiting live provider">
-                  <span><i style={{ width: "38%" }} />Tree</span>
-                  <span><i style={{ width: "58%" }} />Grass</span>
-                  <span><i style={{ width: "20%" }} />Weed</span>
+                  <span>Tree — unknown</span>
+                  <span>Grass — unknown</span>
+                  <span>Weed — unknown</span>
                 </div>
                 <small className="source">No medical diagnosis · Live key not configured</small>
               </article>
@@ -466,9 +470,9 @@ export default function TempestApp() {
             <p className="eyebrow">Outdoor health</p><h1>Know what is in the air</h1>
             <p className="view-lede">Pollen by plant, AQI, smoke, UV, and personal thresholds live together without confusing pollen with pollution.</p>
             <div className="feature-cards">
-              <div><span>Tree pollen</span><strong>Google Pollen adapter</strong><p>Supports oak, alder, birch, maple, pine, and more by region.</p></div>
-              <div><span>Air quality</span><strong>Provider adapter</strong><p>PM2.5, PM10, ozone, smoke, and sensitive-group guidance.</p></div>
-              <div><span>Your sensitivities</span><strong>Private by default</strong><p>Choose alert thresholds without creating a medical profile.</p></div>
+              <div><span>Tree pollen</span><strong>Not connected</strong><p>Supports oak, alder, birch, maple, pine, and more by region.</p></div>
+              <div><span>Air quality</span><strong>Not connected in this legacy view</strong><p>PM2.5, PM10, ozone, smoke, and sensitive-group guidance.</p></div>
+              <div><span>Your sensitivities</span><strong>Future capability</strong><p>Personal threshold monitoring is not implemented here.</p></div>
             </div>
           </section>
         )}
@@ -479,7 +483,7 @@ export default function TempestApp() {
             <p className="view-lede">Named storms, advisory times, forecast cones, wind radii, watches, warnings, and distance from saved places—sourced from official agencies.</p>
             <div className="storm-empty">
               <div className="storm-orbit"><i /><i /><i /></div>
-              <div><strong>NOAA/NHC-ready tracker</strong><p>The production adapter ingests active storm JSON, GIS tracks, cones, and advisory feeds. Private-media storm names are identified as unofficial.</p><a href="https://www.nhc.noaa.gov/cyclones/" target="_blank" rel="noreferrer">Open official NHC Storm Center ↗</a></div>
+              <div><strong>No storm-tracking feed connected</strong><p>This is a concept panel. Open the official source for current tracks, cones and advisories.</p><a href="https://www.nhc.noaa.gov/cyclones/" target="_blank" rel="noreferrer">Open official NHC Storm Center ↗</a></div>
             </div>
           </section>
         )}

@@ -1,19 +1,26 @@
 {
   "name": "tempest-weather",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
     "install:ci": "bash scripts/install-ci.sh",
-    "dev": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vite",
-    "build": "bash scripts/build-verified.sh",
+    "dev": "npm run brand:sync && WRANGLER_LOG_PATH=.wrangler/wrangler.log vite",
+    "build": "npm run brand:sync && bash scripts/build-verified.sh && node scripts/prepare-offline.mjs",
     "start": "WRANGLER_LOG_PATH=.wrangler/wrangler.log vinext start",
-    "test": "npm run build && node --test tests/rendered-html.test.mjs",
+    "test": "npm run build && npm run test:render",
     "validate:artifact": "bash scripts/validate-artifact.sh",
     "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate"
+    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate",
+    "brand:sync": "node --experimental-strip-types scripts/sync-brand.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --experimental-strip-types --test tests/domain.test.mjs tests/guide-api.test.mjs",
+    "test:render": "node --test tests/rendered-html.test.mjs",
+    "test:ui": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm test && npm run test:ui",
+    "capture:ux": "node scripts/capture-ux.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",
@@ -22,7 +29,10 @@
     "react-dom": "19.2.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/workers-types": "4.20260702.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
@@ -32,6 +42,7 @@
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.4",
     "eslint-config-next": "16.2.6",
+    "prettier": "3.10.3",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
@@ -40,5 +51,5 @@
     "wrangler": "4.92.0"
   },
   "type": "module",
-  "displayName": "Tempest Weather"
+  "displayName": "Veyentra"
 }

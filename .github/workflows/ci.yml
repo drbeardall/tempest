@@ -1,42 +1,86 @@
-name: Tempest CI
+name: Veyentra CI
 
 on:
   pull_request:
   push:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
-    name: Web quality
+    name: Web quality and browser behavior
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22.13.0
+          node-version: "24"
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
+      - name: Install locked web dependencies
+        run: npm ci
+      - name: Check TypeScript
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test domain rules and API boundaries
+        run: npm run test:unit
+      - name: Build, validate Sites artifact and test rendered HTML
+        run: npm test
+      - name: Install Chromium and Linux browser dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Test browser interactions and accessibility
+        run: npm run test:ui
+      - name: Preserve browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: web-browser-test-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   mobile:
-    name: Mobile type safety
+    name: Native type safety and production bundles
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: mobile
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22.13.0
+          node-version: "24"
           cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - name: Install locked shared workspace dependencies
+        working-directory: .
+        run: npm ci
+      - name: Install locked native dependencies
+        run: npm ci
+      - name: Verify Expo SDK compatibility
+        run: npx expo install --check
+      - name: Check native TypeScript
+        run: npm run typecheck
+      - name: Test reminder policy
+        run: npm run test:policy
+      - name: Export iOS and Android production JS and assets
+        run: npm run bundle:check
+      - name: Preserve unsigned native JS bundles
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: native-js-bundles-not-signed-apps
+          path: mobile/dist-native/
+          if-no-files-found: error
+          retention-days: 7
