@@ -45,3 +45,7 @@ next-env.d.ts
 /mobile/.expo-shared/
 /mobile/ios/build/
 /mobile/android/app/build/
+
+# Veyentra build output
+preview/dist/
+mobile/dist/

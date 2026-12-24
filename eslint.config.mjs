@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Built output of the static preview and of the mobile web export.
+    "preview/dist/**",
+    "mobile/dist/**",
+    "mobile/.expo/**",
   ]),
 ]);
 

@@ -1,6 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { BRAND } from "../config/brand";
 import "./globals.css";
+import "../ui/veyentra.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,16 +15,23 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tempest — Your atmosphere, made legible",
-  description:
-    "Live weather, precise location, pressure, moon phases, tides, health insights, and calm practical guidance.",
+  title: `${BRAND.displayName}: ${BRAND.tagline}`,
+  description: BRAND.shortDescription,
+  applicationName: BRAND.displayName,
   other: {
     "codex-preview": "development",
   },
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/veyentra-icon.svg",
+    shortcut: "/veyentra-icon.svg",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: BRAND.palette.night,
 };
 
 export default function RootLayout({
