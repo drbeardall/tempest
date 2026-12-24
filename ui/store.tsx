@@ -9,149 +9,14 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  DEFAULT_PREFS,
-  FIXTURE_RESERVE_L,
-  SAVED_PLACES,
-  isBlackout,
-  latestOnly,
-  loadWorld,
-  nearestStation,
-  placeFromCoords,
-  recordedWorld,
-  scenarioWorld,
-  todayModel,
-  unavailable,
-  waterFor,
-} from "./core.ts";
-import type {
-  BpReading,
-  CoordFormat,
-  Finding,
-  FluidEntry,
-  GearItem,
-  GlucoseReading,
-  OfficialAlert,
-  OutingChoice,
-  PlaceRef,
-  PositionFix,
-  RecordedPlaceId,
-  RefillStatus,
-  ScenarioId,
-  TodayModel,
-  UserPrefs,
-  World,
-} from "./core.ts";
+import { DEFAULT_SAVED, STORAGE_KEY, displayWorld, isBlackout, isSaved, latestOnly, loadWorld, nearestStation, placeFromCoords, resolvePlace, reviveSaved, todayModel, worldKey } from "./core.ts";
+import type { Finding, GearItem, HealthLog, LiveWorld, OfficialAlert, PlaceRef, PlanState, PositionFix, Saved, ScenarioId, TodayModel, UserPrefs, World, WorldStatus } from "./core.ts";
 import type { Host } from "./host.ts";
+
+export type { HealthLog, PlanState, Saved, Settings, WorldStatus } from "./core.ts";
 
 export type Route = "today" | "plan" | "guard" | "navigate" | "health" | "guide" | "more";
 export const ROUTES: Route[] = ["today", "plan", "guard", "navigate", "health", "guide", "more"];
-
-export interface Settings {
-  theme: "system" | "light" | "dark";
-  textScale: 1 | 1.15 | 1.3;
-  motion: "system" | "reduce";
-  coordFormat: CoordFormat;
-}
-
-export interface PlanState {
-  /** "fixture" is the specification's 10.7-mile demonstration route; "custom" is the user's own numbers. */
-  preset: "fixture" | "custom";
-  distanceKm: number;
-  ascentM: number;
-  paceKmh: number;
-  /** Whether the pace already includes hills ("known") or is a flat-ground pace ("flat"). */
-  paceKind: "known" | "flat";
-  breaksMin: number;
-  /** Start time, as hours after local midnight on the chosen day. */
-  startHour: number;
-  startDay: 0 | 1 | 2;
-  rateId: string;
-  customRate: [number, number];
-  reserveL: number;
-  capacityL: number | null;
-  refillOn: boolean;
-  refillStatus: RefillStatus;
-  packed: string[];
-}
-
-export interface HealthLog {
-  bp: BpReading[];
-  glucose: GlucoseReading[];
-  fluids: FluidEntry[];
-}
-
-export interface Saved {
-  v: 1;
-  prefs: UserPrefs;
-  settings: Settings;
-  placeId: RecordedPlaceId | "here";
-  /** The place made from the device's position, when the user asked for it. */
-  here: PlaceRef | null;
-  scenario: ScenarioId | null;
-  outing: OutingChoice;
-  plan: PlanState;
-  health: HealthLog;
-  /** The user agreed to send the facts on screen to a language model for re-wording. */
-  aiConsent: boolean;
-  usesHearingDevice: boolean;
-}
-
-export const DEFAULT_PLAN: PlanState = {
-  preset: "fixture",
-  distanceKm: 10.7 * 1.609344,
-  ascentM: 740,
-  paceKmh: 2.0 * 1.609344,
-  paceKind: "known",
-  breaksMin: 39,
-  startHour: 8,
-  startDay: 1,
-  rateId: "fixture",
-  customRate: [0.4, 0.6],
-  reserveL: FIXTURE_RESERVE_L,
-  capacityL: null,
-  refillOn: false,
-  refillStatus: "unverified",
-  packed: [],
-};
-
-export const DEFAULT_SAVED: Saved = {
-  v: 1,
-  prefs: DEFAULT_PREFS,
-  settings: { theme: "system", textScale: 1, motion: "system", coordFormat: "dd" },
-  placeId: "canby",
-  here: null,
-  scenario: null,
-  outing: { activity: "walk", durationH: 1 },
-  plan: DEFAULT_PLAN,
-  health: { bp: [], glucose: [], fluids: [] },
-  aiConsent: false,
-  usesHearingDevice: false,
-};
-
-const KEY = "veyentra.v1";
-
-function isObject(x: unknown): x is Record<string, unknown> {
-  return typeof x === "object" && x !== null && !Array.isArray(x);
-}
-
-/** Merge whatever was stored over the defaults, so an old or damaged save never breaks the app. */
-export function reviveSaved(raw: unknown): Saved {
-  if (!isObject(raw) || raw.v !== 1) return DEFAULT_SAVED;
-  const r = raw as Partial<Saved>;
-  const health = isObject(r.health) ? (r.health as Partial<HealthLog>) : {};
-  return {
-    ...DEFAULT_SAVED,
-    ...r,
-    prefs: { ...DEFAULT_PREFS, ...(isObject(r.prefs) ? r.prefs : {}), fluid: { ...DEFAULT_PREFS.fluid, ...(isObject(r.prefs) && isObject((r.prefs as UserPrefs).fluid) ? (r.prefs as UserPrefs).fluid : {}) } },
-    settings: { ...DEFAULT_SAVED.settings, ...(isObject(r.settings) ? r.settings : {}) },
-    outing: { ...DEFAULT_SAVED.outing, ...(isObject(r.outing) ? r.outing : {}) },
-    plan: { ...DEFAULT_PLAN, ...(isObject(r.plan) ? r.plan : {}) },
-    health: { bp: Array.isArray(health.bp) ? health.bp : [], glucose: Array.isArray(health.glucose) ? health.glucose : [], fluids: Array.isArray(health.fluids) ? health.fluids : [] },
-    placeId: r.placeId === "newport" ? "newport" : r.placeId === "here" && isObject(r.here) ? "here" : "canby",
-    here: isObject(r.here) ? (r.here as unknown as PlaceRef) : null,
-  };
-}
 
 export type Sheet =
   | { kind: "help" }
@@ -161,8 +26,6 @@ export type Sheet =
   | { kind: "finding"; finding: Finding }
   | { kind: "evidence"; ids: string[]; title: string }
   | { kind: "card"; id: string };
-
-export type WorldStatus = "live" | "loading" | "recorded" | "demo";
 
 interface Session {
   route: Route;
@@ -211,30 +74,6 @@ export interface Store {
   goToMyLocation: () => Promise<void>;
 }
 
-/** A World for a place nothing could be fetched for. Every source reads as unavailable, never as clear. */
-function unavailableWorld(place: PlaceRef, now: number, reason: string): World {
-  return {
-    place,
-    now,
-    weather: null,
-    weatherCoverage: "source-unavailable",
-    air: null,
-    airCoverage: "source-unavailable",
-    alerts: unavailable(reason),
-    tides: null,
-    marine: null,
-    water: waterFor(place, now),
-    pollenCoverage: "not-connected",
-    demo: null,
-    recorded: null,
-  };
-}
-
-function resolvePlace(saved: Saved): PlaceRef {
-  if (saved.placeId === "here" && saved.here) return saved.here;
-  return SAVED_PLACES.find((p) => p.id === saved.placeId) ?? (SAVED_PLACES[0] as PlaceRef);
-}
-
 const Ctx = createContext<Store | null>(null);
 
 export function useStore(): Store {
@@ -277,18 +116,12 @@ function useMedia(query: string): boolean {
   return on;
 }
 
-interface LiveState {
-  key: string;
-  world: World;
-  errors: { source: string; message: string }[];
-}
-
 export function StoreProvider({ host, children }: { host: Host; children: ReactNode }) {
   const [boot] = useState(() => {
     const overrides = readOverrides();
     let stored: unknown = host.hot?.restore() ?? null;
-    if (!isObject(stored) || stored.v !== 1) {
-      const text = host.storage.get(KEY);
+    if (!isSaved(stored)) {
+      const text = host.storage.get(STORAGE_KEY);
       if (text) {
         try {
           stored = JSON.parse(text);
@@ -320,7 +153,7 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
   const savedRef = useRef(saved);
   useEffect(() => {
     savedRef.current = saved;
-    host.storage.set(KEY, JSON.stringify(saved));
+    host.storage.set(STORAGE_KEY, JSON.stringify(saved));
   }, [saved, host]);
   useEffect(() => {
     host.hot?.snapshot(() => savedRef.current);
@@ -331,7 +164,7 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
   const setPlan = useCallback((p: Partial<PlanState>) => dispatch({ type: "patch", patch: { plan: { ...savedRef.current.plan, ...p } } }), []);
   const setHealth = useCallback((p: Partial<HealthLog>) => dispatch({ type: "patch", patch: { health: { ...savedRef.current.health, ...p } } }), []);
   const reset = useCallback(() => {
-    host.storage.remove(KEY);
+    host.storage.remove(STORAGE_KEY);
     dispatch({ type: "replace", saved: DEFAULT_SAVED });
   }, [host]);
 
@@ -344,8 +177,8 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
 
   /* world */
   const savedPlace = useMemo(() => resolvePlace(saved), [saved]);
-  const key = saved.scenario ? `demo:${saved.scenario}` : `place:${savedPlace.id}`;
-  const [live, setLive] = useState<LiveState | null>(null);
+  const key = worldKey(saved.scenario, savedPlace);
+  const [live, setLive] = useState<LiveWorld | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const guard = useRef(latestOnly());
   const [refreshCount, setRefreshCount] = useState(0);
@@ -379,24 +212,13 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
     };
   }, [host, key, savedPlace, saved.scenario, refreshCount]);
 
-  const { world, worldStatus, worldErrors } = useMemo((): { world: World; worldStatus: WorldStatus; worldErrors: LiveState["errors"] } => {
-    if (saved.scenario) {
-      try {
-        return { world: scenarioWorld(saved.scenario), worldStatus: "demo", worldErrors: [] };
-      } catch {
-        /* an unknown scenario id falls through to the saved place */
-      }
-    }
-    if (live && live.key === key) return { world: { ...live.world, now: tick }, worldStatus: "live", worldErrors: live.errors };
-    const recordedId: RecordedPlaceId | null = savedPlace.id === "canby" || savedPlace.id === "newport" ? savedPlace.id : null;
-    if (!recordedId) {
-      const reason = !host.fetch ? host.noFetchReason : failed === key ? "No source answered for this place. This is not the same as no alerts." : "Loading live data for this place.";
-      return { world: unavailableWorld(savedPlace, tick, reason), worldStatus: failed === key || !host.fetch ? "recorded" : "loading", worldErrors: [] };
-    }
-    if (!host.fetch) return { world: recordedWorld(recordedId, tick, host.noFetchReason), worldStatus: "recorded", worldErrors: [] };
-    if (failed === key) return { world: recordedWorld(recordedId, tick, "Live data couldn't be reached just now."), worldStatus: "recorded", worldErrors: [] };
-    return { world: recordedWorld(recordedId, tick, "Loading live data."), worldStatus: "loading", worldErrors: [] };
-  }, [saved.scenario, savedPlace, live, key, tick, host, failed]);
+  const shown = useMemo(
+    () => displayWorld({ scenario: saved.scenario, place: savedPlace, live, failedKey: failed, canFetch: Boolean(host.fetch), noFetchReason: host.noFetchReason, now: tick }),
+    [saved.scenario, savedPlace, live, failed, host.fetch, host.noFetchReason, tick],
+  );
+  const world: World = shown.world;
+  const worldStatus: WorldStatus = shown.status;
+  const worldErrors = shown.errors;
 
   /* session */
   const [session, setSession] = useState<Session>(() => ({ route: readRoute(), at: null, sheet: boot.overrides.sheet }));

@@ -21,11 +21,9 @@ import {
   fmtSpeed,
   fmtTemp,
   fmtWeekday,
-  gearPlan,
   kgToLb,
   lbToKg,
   relativeDay,
-  reviewPacking,
 } from "../core.ts";
 import type { GearItem, RefillStatus } from "../core.ts";
 import { DaylightArc, Profile, WaterLine } from "../charts.tsx";
@@ -82,7 +80,7 @@ export default function Plan() {
   const us = units === "us";
 
   const m = usePlanModel();
-  const { fixture, route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, startsDark, win, cond, clothing, alerts, official, hyd, day0 } = m;
+  const { fixture, route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, win, cond, alerts, official, hyd, day0 } = m;
 
   const stops: WaterStop[] = [
     { name: "Start", at: 0, kind: "start" },
@@ -94,13 +92,8 @@ export default function Plan() {
   const legs = hyd.legs.map((l, i) => ({ from: cuts[i] ?? 0, to: cuts[i + 1] ?? 1, label: hyd.status === "needs-rate" ? "no rate chosen" : fmtLiterRange(l.needL[0], l.needL[1]), hours: fmtHours(l.hours) }));
 
   /* ── packing ── */
-  const aqiPeak = world.air ? Math.max(0, ...world.air.hourly.filter((a) => a.t + HOUR > startAt && a.t < finishLate).map((a) => a.usAqi ?? 0)) : 0;
-  const gear = useMemo(
-    () => gearPlan({ setting: "trail", hours: est.totalH, endsAfterDark: Boolean(lateDark || startsDark || cond?.endsAfterDark), waterPackL: hyd.packL, hasAcceptedRefill: hyd.accepted.length > 0, prefs, coldWater: false, smoky: aqiPeak > 100 }, clothing),
-    [est.totalH, lateDark, startsDark, cond?.endsAfterDark, hyd.packL, hyd.accepted.length, prefs, aqiPeak, clothing],
-  );
+  const { gear, review } = m;
   const packed = useMemo(() => new Set(plan.packed), [plan.packed]);
-  const review = reviewPacking(gear, packed);
   const toPack = gear.filter((g) => g.cls === "wear" || g.cls === "carry" || g.cls === "optional");
   const leave = gear.filter((g) => g.cls === "not-needed" || g.cls === "not-suitable");
   const groups = [...new Set(toPack.map((g) => groupOf(g)))];
