@@ -202,7 +202,7 @@ function PlaceSheet() {
         {SAVED_PLACES.map((p) => (
           <PicCard
             key={p.id}
-            scene={p.coastal ? "wave-curl" : "hiker-ridge"}
+            scene={p.coastal ? "wave-curl" : "vista-river"}
             title={`${p.name}, ${p.region}`}
             detail="Live forecast, alerts and air"
             on={!saved.scenario && saved.placeId === p.id}
