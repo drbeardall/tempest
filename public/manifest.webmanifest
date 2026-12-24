@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Veyentra",
+  "short_name": "Veyentra",
+  "description": "Weather-aware guidance for your day, your health, and your next adventure.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B1726",
+  "theme_color": "#0B1726",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/art/app-icon.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

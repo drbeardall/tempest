@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Tempest",
+    "name": "Veyentra",
     "slug": "tempest-weather",
     "version": "0.1.0",
     "orientation": "default",
@@ -10,7 +10,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.drbeardall.tempest",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Tempest uses your location to show the weather for the exact place you choose."
+        "NSLocationWhenInUseUsageDescription": "Veyentra uses your chosen location for weather and optional navigation."
       }
     },
     "android": {
@@ -20,6 +20,7 @@
         "ACCESS_FINE_LOCATION"
       ],
       "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon.png",
         "backgroundColor": "#071922"
       }
     },
@@ -27,9 +28,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Tempest to show weather for your current location."
+          "locationWhenInUsePermission": "Allow Veyentra to show weather for your chosen location."
         }
-      ]
-    ]
+      ],
+      "expo-notifications"
+    ],
+    "icon": "./assets/app-icon.png"
   }
 }

@@ -7,8 +7,8 @@ if [[ "${SITES_ENV_READY:-}" != "1" ]]; then
   exec "${script_dir}/sites-env.sh" -- "$0" "$@"
 fi
 
-command -v timeout >/dev/null || {
-  echo "build-verified.sh requires GNU timeout." >&2
+command -v node >/dev/null || {
+  echo "build-verified.sh requires the project's supported Node.js version." >&2
   exit 69
 }
 
@@ -19,10 +19,9 @@ if [[ ! -x "${vinext}" ]]; then
 fi
 
 echo "Running bounded vinext build..."
-timeout \
-  --signal=TERM \
-  --kill-after="${SITES_BUILD_KILL_AFTER:-10s}" \
-  "${SITES_BUILD_TIMEOUT:-3m}" \
-  "${vinext}" build
+node "${script_dir}/build-runner.mjs" \
+  --timeout "${SITES_BUILD_TIMEOUT:-3m}" \
+  --kill-after "${SITES_BUILD_KILL_AFTER:-10s}" \
+  -- "${vinext}" build
 
 "${script_dir}/validate-artifact.sh"

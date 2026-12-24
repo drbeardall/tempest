@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist-native/
+dist-web/
+*.jks
+*.p12
+*.mobileprovision
+!.env.example

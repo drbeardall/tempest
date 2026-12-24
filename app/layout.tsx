@@ -1,27 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import "./veyentra.css";
+import { BRAND } from "../config/brand";
 
 export const metadata: Metadata = {
-  title: "Tempest — Your atmosphere, made legible",
-  description:
-    "Live weather, precise location, pressure, moon phases, tides, health insights, and calm practical guidance.",
+  title: `${BRAND.displayName} — ${BRAND.tagline}`,
+  description: BRAND.shortDescription,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: BRAND.displayName,
+  },
   other: {
     "codex-preview": "development",
   },
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
+    apple: "/art/app-icon.png",
   },
 };
 
@@ -32,11 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

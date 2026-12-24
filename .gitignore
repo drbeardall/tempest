@@ -45,3 +45,16 @@ next-env.d.ts
 /mobile/.expo-shared/
 /mobile/ios/build/
 /mobile/android/app/build/
+
+# Local validation outputs
+/test-results/
+/playwright-report/
+*.tsbuildinfo
+/mobile/dist/
+/mobile/dist-*/
+/.vinext/
+!/env.example
+
+# Generated during build; source is scripts/service-worker.js
+/public/sw.js
+/public/sw-precache.json
