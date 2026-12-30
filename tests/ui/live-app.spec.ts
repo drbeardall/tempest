@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.ts";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -20,7 +20,9 @@ test("old demo preferences and URL cannot activate invented conditions", async (
   await isolate(page);
   await page.addInitScript(() => localStorage.setItem("veyentra.v1", JSON.stringify({ v: 1, welcomed: true, scenario: "smoke", aiConsent: true, plan: { preset: "fixture", rateId: "fixture" } })));
   await page.goto("/?welcome=0&demo=smoke#plan");
-  await expect(page.getByText("Add your route to begin", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Plan your route/ }).click();
+  await expect(page.locator(".vr-route-stats dd")).toHaveText(["—", "—", "—"]);
+  await expect(page.locator(".vr-water-amount")).toHaveText("— L");
   await expect(page.getByText("Example: 10.7 mi loop", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: /Example hiker/ })).toHaveCount(0);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("veyentra.v1")!));
@@ -64,6 +66,7 @@ test("manual mode does not fetch on launch and repeated refresh respects provide
 test("pulse readings keep source and age, with no fabricated camera measurement", async ({ page }) => {
   await isolate(page);
   await page.goto("/?welcome=0#health");
+  await page.getByRole("button", { name: "Open pulse log", exact: true }).click();
   await page.getByLabel("Pulse reading", { exact: true }).fill("72");
   await page.getByLabel("Taken how many minutes ago?", { exact: true }).fill("60");
   await page.getByLabel("Measurement method", { exact: true }).selectOption("camera-estimate");
@@ -75,6 +78,7 @@ test("pulse readings keep source and age, with no fabricated camera measurement"
   expect(saved.health.pulse[0].method).toBe("camera-estimate");
   expect(saved.health.pulse[0].t - saved.health.pulse[0].sampleAt).toBe(3_600_000);
   await page.reload();
+  await page.getByRole("button", { name: "Open pulse log", exact: true }).click();
   await expect(page.getByText(/Latest recorded pulse/)).toBeVisible();
   await expect(page.getByRole("button", { name: /measure.*camera/i })).toHaveCount(0);
 });
@@ -105,7 +109,7 @@ test("responsive reference artwork and essential accessibility remain intact", a
   await isolate(page);
   const failures: string[] = [];
   page.on("pageerror", e => failures.push(e.message));
-  for (const route of ["today", "more", "guard", "health", "navigate"]) {
+  for (const route of ["today", "plan", "more", "guard", "health", "navigate"]) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/?welcome=0&motion=reduce#${route}`);
     await expect(page.locator("main")).toBeVisible();

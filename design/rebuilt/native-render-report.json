@@ -1,0 +1,373 @@
+{
+  "test": "React Native Web rendering at 390×844; no sensor, provider, or location mocks; local compiled static assets fulfilled only for the test origin; current public provider bytes relayed by curl with the provided CA/proxy because Chromium lacks the executor trust bundle; no TLS validation disabled; not direct Chromium provider validation or physical-device validation",
+  "errors": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "providerResponses": [
+    {
+      "url": "https://api.weather.gov/alerts/active?point=45.2629,-122.6926",
+      "status": 200
+    },
+    {
+      "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=45.2629&longitude=-122.6926&timezone=auto&timeformat=unixtime&forecast_days=4&current=us_aqi%2Cpm2_5%2Cpm10%2Cozone&hourly=us_aqi%2Cpm2_5",
+      "status": 200
+    },
+    {
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=45.2629&longitude=-122.6926&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timeformat=unixtime&forecast_days=7&current=temperature_2m%2Crelative_humidity_2m%2Capparent_temperature%2Cis_day%2Cprecipitation%2Cweather_code%2Ccloud_cover%2Cpressure_msl%2Cwind_speed_10m%2Cwind_direction_10m%2Cwind_gusts_10m&hourly=temperature_2m%2Capparent_temperature%2Crelative_humidity_2m%2Cprecipitation_probability%2Cprecipitation%2Cweather_code%2Ccloud_cover%2Cwind_speed_10m%2Cwind_gusts_10m%2Cuv_index&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_probability_max%2Cprecipitation_sum%2Csunrise%2Csunset%2Cuv_index_max%2Cwind_gusts_10m_max",
+      "status": 200
+    }
+  ],
+  "liveRelay": [
+    {
+      "source": "https://api.weather.gov/alerts/active",
+      "at": "2026-12-30T10:09:24.455Z",
+      "transport": "live-curl-with-configured-ca",
+      "status": 200,
+      "bytes": 234
+    },
+    {
+      "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+      "at": "2026-12-30T10:09:24.455Z",
+      "transport": "live-curl-with-configured-ca",
+      "status": 200,
+      "bytes": 2288
+    },
+    {
+      "source": "https://api.open-meteo.com/v1/forecast",
+      "at": "2026-12-30T10:09:24.454Z",
+      "transport": "live-curl-with-configured-ca",
+      "status": 200,
+      "bytes": 10566
+    }
+  ],
+  "screens": [
+    {
+      "tab": "Today",
+      "textSize": "standard",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-wear.510a3d54f89fc96df2ab5a7ec02cfd01.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-umbrella.d073e0d13ebfc7cb4c287cdccdd483f2.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-shoes.7feefdc5694b00a3dc29088b1bc845a9.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-carry.179535dcccb53695166f2b288c78c119.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-b.d94b5dd0eaf3fbe6419625ea7f9b2776.png",
+          "loaded": true,
+          "viewBox": "397 104 236 76"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Today’s Plan",
+          "size": "18.5px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCanby, OR\n41°\nClear\nH 45°  L 38°\nFeels 36°\nNow\nToday’s Plan\nWear & carry for your outing\nWear\nLong-sleeve base layer, warm coat\nUmbrella\nNot suggested for this outing\nShoes\nComfortable walking shoes\nCarry\nBuild your packing list\nSun window\nNone expected\nWind\n7 mph, gusts 12\nRain chance\n3% this hour\nAir quality\nGood\nAQI 27\nUV\nLow\nPeak 1\nPollen\nNo data\nNot covered\nSmoke\n2.9\nPM2.5 µg/m³\nDaily insight\nClear and 41° now; it feels like 36°. Rain becomes likely around 10 AM. Gusts build to 35 mph around 12 PM today. Wear a warm coat, a warm hat and gloves.\nSteps & miles traveled\n—\nSession steps · unavailable\n— mi\nGPS distance · not measured\nPhone power\nReading unavailable on this device\n—\nNo official alerts found\nChecked just now: NWS active alerts for this point. No alert does not mean no hazard.\nHour by hour & days ahead\nWear, carry & timing details\nListen to your daily brief\nMore tools\nConditions & data sources"
+    },
+    {
+      "tab": "Explore",
+      "textSize": "standard",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "751 615 242 119"
+        }
+      ],
+      "fontSamples": [],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nTrail Planner\nYour next outing starts here\n—\nDistance\n—\nGain\n—\nEst. time\nWater to Carry\nEstimate\n— L\nAdd your route & planning rate\nEnter distance, climb and pace, then choose a water-planning rate to see your carrying estimate.\nRoute details\nStart time & daylight\nWeather along your plan\nWater planning & refills\nPacking list & trip sharing\nLive data status"
+    },
+    {
+      "tab": "Guard",
+      "textSize": "standard",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "1269 615 242 119"
+        },
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "1012 615 240 119"
+        }
+      ],
+      "fontSamples": [],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nAir Quality & Smoke\nUS AQI\n27\nGood\nModeled for this area\nNo air-quality limit on outdoor activity.\nModel estimate · Open-Meteo air quality (CAMS model) · retrieved 2:09 AM (just now) · value for 2:00 AM\nCoast & Water Safety\nPlan for the coast\nChoose a coastal place for local surf and water conditions.\nWater Quality\nCurrent water-quality status unavailable\nAir quality details & protection\nPollen forecast\nSurf, tides & coastal hazards\nWater quality advisories\nOfficial alert status\nHome readiness\nSafety field cards\nLive data status"
+    },
+    {
+      "tab": "Navigate",
+      "textSize": "standard",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "222 344 132 208"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Compass",
+          "size": "21px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCompass\nN\nE\nS\nW\n—\nno heading\nStart the compass\nMap, directions & position\nReadiness Checklist\nPhone battery\nUnavailable\nPower bank & cable (charged)\nWhistle\nHeadlamp / reflective gear\nTrip plan left with someone\nGear checks are your confirmation. Veyentra cannot inspect your equipment.\nLost or unsure\nIf you're not sure where you are, stop first. Most people who stay put are found.\nWalk me through it\nEmergency help\nBearing to a place\nCheck in with someone\nPhone power & battery settings\nRailroad crossing awareness\nBefore you lose signal"
+    },
+    {
+      "tab": "Health",
+      "textSize": "standard",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "751 615 242 119"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Wellness Check-In",
+          "size": "25px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nWellness Check-In\nHow are you feeling right now?\nEmergency signs come first\nChest pain, trouble breathing, fainting or sudden balance change.\nDizziness\nBalance issues\nLightheaded\nFatigue\nHeadache\nOther symptoms\nBlood Pressure (optional)\n— / —\nmm Hg\nAdd a reading from your own cuff\nAbout this check-in\nHeart rate\n— bpm\nLog a measured pulse\nBlood glucose\n—\nAdd your meter reading\nFluids logged\n—\nTracking off\nSteps & miles traveled\nHealth & first-aid field cards\nYour privacy matters\nReadings stay in this app's storage on this phone. They are not sent to a server, weather sources or a language model.\nClinical status & stored data"
+    },
+    {
+      "tab": "Today",
+      "textSize": "largest",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-wear.510a3d54f89fc96df2ab5a7ec02cfd01.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-umbrella.d073e0d13ebfc7cb4c287cdccdd483f2.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-shoes.7feefdc5694b00a3dc29088b1bc845a9.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        },
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/item-carry.179535dcccb53695166f2b288c78c119.png",
+          "loaded": true,
+          "width": 176,
+          "height": 176
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-b.d94b5dd0eaf3fbe6419625ea7f9b2776.png",
+          "loaded": true,
+          "viewBox": "397 104 236 76"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Today’s Plan",
+          "size": "24.05px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCanby, OR\n41°\nClear\nH 45°  L 38°\nFeels 36°\nNow\nToday’s Plan\nWear & carry for your outing\nWear\nLong-sleeve base layer, warm coat\nUmbrella\nNot suggested for this outing\nShoes\nComfortable walking shoes\nCarry\nBuild your packing list\nSun window\nNone expected\nWind\n7 mph, gusts 12\nRain chance\n3% this hour\nAir quality\nGood\nAQI 27\nUV\nLow\nPeak 1\nPollen\nNo data\nNot covered\nSmoke\n2.9\nPM2.5 µg/m³\nDaily insight\nClear and 41° now; it feels like 36°. Rain becomes likely around 10 AM. Gusts build to 35 mph around 12 PM today. Wear a warm coat, a warm hat and gloves.\nSteps & miles traveled\n—\nSession steps · unavailable\n— mi\nGPS distance · not measured\nPhone power\nReading unavailable on this device\n—\nNo official alerts found\nChecked just now: NWS active alerts for this point. No alert does not mean no hazard.\nHour by hour & days ahead\nWear, carry & timing details\nListen to your daily brief\nMore tools\nConditions & data sources"
+    },
+    {
+      "tab": "Explore",
+      "textSize": "largest",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "751 615 242 119"
+        }
+      ],
+      "fontSamples": [],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nTrail Planner\nYour next outing starts here\n—\nDistance\n—\nGain\n—\nEst. time\nWater to Carry\nEstimate\n— L\nAdd your route & planning rate\nEnter distance, climb and pace, then choose a water-planning rate to see your carrying estimate.\nRoute details\nStart time & daylight\nWeather along your plan\nWater planning & refills\nPacking list & trip sharing\nLive data status"
+    },
+    {
+      "tab": "Guard",
+      "textSize": "largest",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "1269 615 242 119"
+        },
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "1012 615 240 119"
+        }
+      ],
+      "fontSamples": [],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nAir Quality & Smoke\nUS AQI\n27\nGood\nModeled for this area\nNo air-quality limit on outdoor activity.\nModel estimate · Open-Meteo air quality (CAMS model) · retrieved 2:09 AM (just now) · value for 2:00 AM\nCoast & Water Safety\nPlan for the coast\nChoose a coastal place for local surf and water conditions.\nWater Quality\nCurrent water-quality status unavailable\nAir quality details & protection\nPollen forecast\nSurf, tides & coastal hazards\nWater quality advisories\nOfficial alert status\nHome readiness\nSafety field cards\nLive data status"
+    },
+    {
+      "tab": "Navigate",
+      "textSize": "largest",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "222 344 132 208"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Compass",
+          "size": "27.3px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCompass\nN\nE\nS\nW\n—\nno heading\nStart the compass\nMap, directions & position\nReadiness Checklist\nPhone battery\nUnavailable\nPower bank & cable (charged)\nWhistle\nHeadlamp / reflective gear\nTrip plan left with someone\nGear checks are your confirmation. Veyentra cannot inspect your equipment.\nLost or unsure\nIf you're not sure where you are, stop first. Most people who stay put are found.\nWalk me through it\nEmergency help\nBearing to a place\nCheck in with someone\nPhone power & battery settings\nRailroad crossing awareness\nBefore you lose signal"
+    },
+    {
+      "tab": "Health",
+      "textSize": "largest",
+      "width": 390,
+      "bodyWidth": 390,
+      "overflow": [],
+      "images": [
+        {
+          "src": "https://veyentra-native.local/assets/assets/scenes/mark.e0ebde9eebfe80f8aa20b8092eb56a84.png",
+          "loaded": true,
+          "width": 425,
+          "height": 174
+        }
+      ],
+      "svgImages": [
+        {
+          "src": "/assets/assets/scenes/reference-board-a.8164eea848e27a644b5527e7965a8e6a.png",
+          "loaded": true,
+          "viewBox": "751 615 242 119"
+        }
+      ],
+      "fontSamples": [
+        {
+          "text": "Wellness Check-In",
+          "size": "32.5px"
+        }
+      ],
+      "text": "Veyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nWellness Check-In\nHow are you feeling right now?\nEmergency signs come first\nChest pain, trouble breathing, fainting or sudden balance change.\nDizziness\nBalance issues\nLightheaded\nFatigue\nHeadache\nOther symptoms\nBlood Pressure (optional)\n— / —\nmm Hg\nAdd a reading from your own cuff\nAbout this check-in\nHeart rate\n— bpm\nLog a measured pulse\nBlood glucose\n—\nAdd your meter reading\nFluids logged\n—\nTracking off\nSteps & miles traveled\nHealth & first-aid field cards\nYour privacy matters\nReadings stay in this app's storage on this phone. They are not sent to a server, weather sources or a language model.\nClinical status & stored data"
+    }
+  ]
+}

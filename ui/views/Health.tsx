@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Health: a check-in that puts red flags first, and three plain logs (blood
- * pressure, glucose, fluids). It describes published guidance and what a number
+ * Health: a check-in that keeps red flags visible and offers measurement logs
+ * for blood pressure, pulse, glucose and fluids. It describes published guidance and what a number
  * falls under. It never diagnoses, never doses, and never says a reading is fine.
  */
 import { useMemo, useState } from "react";
@@ -14,6 +14,7 @@ import {
   SYMPTOMS,
   bpView,
   fluidSummary,
+  fmtAge,
   fmtClock,
   fmtGlucose,
   glucoseFromInput,
@@ -26,13 +27,14 @@ import {
   validateGlucose,
 } from "../core.ts";
 import type { BpReading, FluidEntry, GlucoseReading, RedFlagId, SymptomId, Triage, UserPrefs } from "../core.ts";
-import { Button, Callout, Chips, Figure, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
+import { Scene, Button, Callout, Chips, Figure, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
 import type { Tone } from "../kit.tsx";
 import { CardLibrary, useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
 import { MeasurementMethods, PulseLog } from "../MeasurementMethods.tsx";
 import { ActivityPanel } from "../Activity.tsx";
+import "../reference-health.css";
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 /** An id and a timestamp for a new log entry. Called from event handlers only. */
@@ -65,22 +67,24 @@ function TriageResult({ result }: { result: Triage }) {
         </div>
       ) : null}
       {result.considerations.length ? (
-        <div className="vy-considerations">
-          <h3>What this can be associated with</h3>
-          {result.considerations.map((c) => (
-            <article key={c.title}>
-              <strong>{c.title}</strong>
-              <p>{c.text}</p>
-              <Sources ids={c.sourceIds} />
-            </article>
-          ))}
-        </div>
+        <details className="vy-details">
+          <summary>What this can be associated with</summary>
+          <div className="vy-considerations">
+            {result.considerations.map((c) => (
+              <article key={c.title}>
+                <strong>{c.title}</strong>
+                <p>{c.text}</p>
+                <Sources ids={c.sourceIds} />
+              </article>
+            ))}
+          </div>
+        </details>
       ) : null}
       {result.asks.length ? (
-        <>
-          <h3>It would help to know</h3>
+        <details className="vy-details">
+          <summary>Questions that can help</summary>
           <List items={result.asks} />
-        </>
+        </details>
       ) : null}
       {result.notes.map((n) => (
         <p className="vy-hint" key={n}>
@@ -91,11 +95,64 @@ function TriageResult({ result }: { result: Triage }) {
   );
 }
 
+/** Open the real log, rather than replacing a measurement card with a decorative action. */
+function openLog(id: "bp" | "pulse" | "glucose" | "fluids") {
+  const panel = document.getElementById(`health-log-${id}`) as HTMLDetailsElement | null;
+  if (!panel) return;
+  panel.open = true;
+  panel.querySelector("summary")?.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+
+function ReadingCards() {
+  const { saved, world, place } = useStore();
+  const bp = saved.health.bp[0];
+  const bpState = bp ? bpView(bp) : null;
+  const glucose = saved.health.glucose[0];
+  const glucoseState = glucose ? glucoseView(glucose, world.now, saved.prefs.glucoseUnit) : null;
+  const fluids = fluidSummary(saved.health.fluids, world.now, place.zone, saved.prefs.fluid);
+  return (
+    <div className="rh-readings" aria-label="Your recorded measurements">
+      <button className="rh-bp-card" type="button" onClick={() => openLog("bp")} aria-label="Open blood pressure log" aria-describedby="rh-bp-value rh-bp-time">
+        <span className="rh-reading-title"><Icon name="heart" size={26} /><strong>Blood pressure</strong><small>Optional</small><Icon name="edit" size={19} /></span>
+        <span className="rh-bp-value" id="rh-bp-value"><strong>{bp ? `${bp.systolic} / ${bp.diastolic}` : "— / —"}</strong><span>mmHg</span>{bpState ? <ToneTag tone={BP_TONE[bpState.tone] ?? "neutral"}>{bpState.label}</ToneTag> : <span className="rh-reading-prompt">Add a reading</span>}</span>
+        <span className="rh-reading-time" id="rh-bp-time">{bp ? `Recorded ${fmtAge(bp.takenAt, world.now)} · ${fmtClock(bp.takenAt, place.zone)}` : "No cuff reading recorded"}</span>
+      </button>
+      {bpState?.urgent ? <Callout tone="danger" icon="alert" title="Recorded BP above 180 and/or 120"><p><strong>{bpState.urgent.withSymptoms}</strong> Symptoms: {bpState.urgent.symptoms.join(", ")}.</p><p>{bpState.urgent.withoutSymptoms}</p><a className="vy-btn vy-btn-danger" href="tel:911">Call 911</a></Callout> : null}
+      {glucoseState && glucoseState.band !== "not-low" ? <Callout tone="danger" icon="glucose" title={glucoseState.current ? "Low glucose recorded" : "A past low glucose reading is recorded"}><p>{glucoseState.valueText} · {glucoseState.ageText}. {glucoseState.current ? "Follow your care plan. Symptoms still matter." : "This is not a current reading. Check again before acting on it."}</p><Button icon="glucose" onClick={() => openLog("glucose")}>Review low-reading guidance</Button></Callout> : null}
+      {fluids.over ? <Callout tone="danger" icon="drop" title="Over the fluid limit you entered"><p>Follow your care team&apos;s instructions and call them if you feel unwell. Trouble breathing or chest pain is an emergency: call 911.</p></Callout> : null}
+    </div>
+  );
+}
+
+function MeasurementTiles() {
+  const { saved, world, place } = useStore();
+  const pulse = saved.health.pulse[0];
+  const glucose = saved.health.glucose[0];
+  const glucoseState = glucose ? glucoseView(glucose, world.now, saved.prefs.glucoseUnit) : null;
+  const fluids = fluidSummary(saved.health.fluids, world.now, place.zone, saved.prefs.fluid);
+  const fluidOn = saved.prefs.fluid.mode !== "none";
+  const us = saved.prefs.units === "us";
+  return <div className="rh-reading-grid" aria-label="Additional recorded measurements">
+    <button type="button" onClick={() => openLog("pulse")} aria-label="Open pulse log" aria-describedby="rh-pulse-value rh-pulse-time">
+      <Icon name="heart" size={23} /><span>Pulse</span><strong id="rh-pulse-value">{pulse ? pulse.bpm : "—"}<small> bpm</small></strong><span className="rh-reading-time" id="rh-pulse-time">{pulse ? `Recorded ${fmtAge(pulse.sampleAt, world.now)}` : "Add a reading"}</span>
+    </button>
+    <button type="button" onClick={() => openLog("glucose")} aria-label="Open glucose log" aria-describedby="rh-glucose-value rh-glucose-time">
+      <Icon name="glucose" size={23} /><span>Blood sugar</span><strong id="rh-glucose-value">{glucose ? fmtGlucose(glucose.mgdl, saved.prefs.glucoseUnit).replace(` ${saved.prefs.glucoseUnit}`, "") : "—"}<small> {saved.prefs.glucoseUnit}</small></strong><span className="rh-reading-time" id="rh-glucose-time">{glucoseState ? `${glucoseState.ageText}${glucoseState.current ? "" : " · Not current"}` : "Add a reading"}</span>
+    </button>
+    <button type="button" onClick={() => openLog("fluids")} aria-label="Open fluid log" aria-describedby="rh-fluid-value rh-fluid-time">
+      <Icon name="drop" size={23} /><span>Fluids logged</span><strong id="rh-fluid-value">{fluidOn ? us ? Math.round(fluids.totalL * 33.814) : fluids.totalL.toFixed(1) : "—"}<small> {us ? "oz" : "L"}</small></strong><span className="rh-reading-time" id="rh-fluid-time">{fluidOn ? "Today · your entries" : "Tracking is off"}</span>
+    </button>
+  </div>;
+}
+
 function CheckIn() {
-  const { today, world, saved } = useStore();
+  const { today, world, saved, go } = useStore();
   const [flags, setFlags] = useState<RedFlagId[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomId[]>([]);
   const [exerting, setExerting] = useState(false);
+  const [moreSymptoms, setMoreSymptoms] = useState(false);
+  const [showFlags, setShowFlags] = useState(false);
   const latest = saved.health.glucose[0];
   const currentGlucose = latest && world.now - latest.sampleAt < GLUCOSE_CURRENT_MIN * 60_000 ? latest.mgdl : null;
   const feelsC = today.hero.feelsC;
@@ -103,47 +160,49 @@ function CheckIn() {
   const prefs = saved.prefs;
   const result = useMemo(() => (flags.length || symptoms.length ? triage(symptoms, flags, { feelsC, aqi, exerting, prefs, glucoseMgdl: currentGlucose }) : null), [flags, symptoms, exerting, feelsC, aqi, prefs, currentGlucose]);
   const flip = <T extends string>(list: T[], id: T): T[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const primary = SYMPTOMS.slice(0, 5);
+  const otherCount = symptoms.filter((id) => !primary.some((s) => s.id === id)).length;
   return (
-    <Section title="How are you feeling?" lead="Start with the first list. If anything on it is true, that comes before everything else.">
-      <fieldset className="vy-fieldset">
-        <legend>Any of these, for you or someone with you?</legend>
-        <div className="vy-flags">
-          {RED_FLAGS.map((f) => (
-            <button key={f.id} type="button" className="vy-flag" aria-pressed={flags.includes(f.id)} onClick={() => setFlags(flip(flags, f.id))}>
-              <span className="vy-flag-box" aria-hidden="true" />
-              {f.ask}
-            </button>
-          ))}
+    <section className="rh-overview" aria-label="Wellness check-in">
+      <header className="rh-title">
+        {/* The reference's landscape is decorative; it never represents a health measurement. */}
+        <Scene name="trail-peak" alt="" className="rh-title-scene" />
+        <span className="rh-heart-mark"><Icon name="heart" size={31} /></span>
+        <div><h1>Wellness Check-In</h1><p>How are you feeling right now?</p></div>
+      </header>
+      <fieldset className="rh-symptoms">
+        <legend className="vy-sr">Choose what you are feeling</legend>
+        <div className="rh-symptom-grid">
+          {primary.map((s) => <button key={s.id} type="button" aria-pressed={symptoms.includes(s.id)} onClick={() => setSymptoms(flip(symptoms, s.id))}>
+            <Icon name={s.id === "fatigue" ? "battery" : s.icon} size={30} />
+            <span>{s.id === "balance" ? "Balance issues" : s.id === "fatigue" ? "Fatigue" : s.label}</span>
+          </button>)}
+          <button type="button" aria-expanded={moreSymptoms} aria-controls="rh-other-symptoms" className={otherCount ? "is-selected" : ""} onClick={() => setMoreSymptoms(!moreSymptoms)}><Icon name="more" size={30} /><span>Other symptoms{otherCount ? ` (${otherCount})` : ""}</span></button>
         </div>
       </fieldset>
+      {moreSymptoms ? <div className="rh-extra-symptoms vy-chips vy-chips-wrap" id="rh-other-symptoms" role="group" aria-label="Other symptoms">
+        {SYMPTOMS.slice(5).map((s) => <button key={s.id} type="button" className="vy-chip" aria-pressed={symptoms.includes(s.id)} onClick={() => setSymptoms(flip(symptoms, s.id))}><Icon name={s.icon} size={18} />{s.label}</button>)}
+      </div> : null}
+      <div className="rh-emergency-strip">
+        <Icon name="alert" size={21} />
+        <p>Sudden balance or speech changes, chest pain, or severe breathing trouble? <a href="tel:911">Call 911.</a></p>
+      </div>
+      <button className="rh-redflag-toggle" type="button" aria-expanded={showFlags} aria-controls="rh-red-flags" onClick={() => setShowFlags(!showFlags)}><Icon name="first-aid" size={18} /><span>Check urgent symptoms{flags.length ? ` (${flags.length} selected)` : ""}</span><Icon name={showFlags ? "minus" : "plus"} size={18} /></button>
+      {showFlags ? <fieldset className="rh-red-flags vy-fieldset" id="rh-red-flags"><legend>Any of these, for you or someone with you?</legend><div className="vy-flags">{RED_FLAGS.map((f) => <button key={f.id} type="button" className="vy-flag" aria-pressed={flags.includes(f.id)} onClick={() => setFlags(flip(flags, f.id))}><span className="vy-flag-box" aria-hidden="true" />{f.ask}</button>)}</div></fieldset> : null}
       {result && flags.length ? <TriageResult result={result} /> : null}
-      <fieldset className="vy-fieldset">
-        <legend>Anything else you&apos;re noticing?</legend>
-        <div className="vy-chips vy-chips-wrap">
-          {SYMPTOMS.map((s) => (
-            <button key={s.id} type="button" className="vy-chip" aria-pressed={symptoms.includes(s.id)} onClick={() => setSymptoms(flip(symptoms, s.id))}>
-              <Icon name={s.icon} size={18} />
-              {s.label}
-            </button>
-          ))}
+      <ReadingCards />
+      <div className="rh-guidance-card">
+        <h2><Icon name="guide" size={24} />Your guidance</h2>
+        {result && !flags.length ? <TriageResult result={result} /> : !result ? <p>Select how you feel to review relevant guidance. Your readings add context; they do not rule out an emergency.</p> : <p>Your urgent guidance is shown above. Follow it before routine advice.</p>}
+        {symptoms.length > 0 ? <Toggle label="I've been working or exercising hard" checked={exerting} onChange={setExerting} /> : null}
+        <div className="rh-guide-actions">
+          {flags.length || symptoms.length ? <Button icon="refresh" onClick={() => { setFlags([]); setSymptoms([]); setExerting(false); }}>Clear the check-in</Button> : <Button icon="heart" onClick={() => openLog("pulse")}>Track & monitor</Button>}
+          <Button kind="primary" icon="guide" onClick={() => go("guide")}>Get guidance</Button>
         </div>
-      </fieldset>
-      <Toggle label="I've been working or exercising hard" checked={exerting} onChange={setExerting} />
-      {result && !flags.length ? <TriageResult result={result} /> : null}
-      {flags.length || symptoms.length ? (
-        <Button
-          icon="refresh"
-          onClick={() => {
-            setFlags([]);
-            setSymptoms([]);
-            setExerting(false);
-          }}
-        >
-          Clear the check-in
-        </Button>
-      ) : null}
-      <p className="vy-hint">This compares what you tap with published first-aid and public-health guidance. It is not a diagnosis, it has not been reviewed by a clinician, and it can&apos;t examine you. If you think it is an emergency, it is: call 911.</p>
-    </Section>
+        <p className="rh-guidance-note">General information · Not a diagnosis · Not clinically reviewed</p>
+      </div>
+      <MeasurementTiles />
+    </section>
   );
 }
 
@@ -586,22 +645,24 @@ function FluidNumber({ label, initial, onCommit }: { label: string; initial: num
 
 export default function Health() {
   return (
-    <div className="vy-page">
-      <CheckIn />
-      <ActivityPanel />
-      <BloodPressure />
-      <PulseLog />
-      <MeasurementMethods />
-      <Glucose />
-      <Fluids />
-      <Section title="Field cards">
-        <CardLibrary groups={["Emergencies", "Heat and cold"]} />
-      </Section>
-      <Callout tone="neutral" icon="lock" title="Kept on this device">
-        <p>
-          Readings and check-ins stay in this browser&apos;s storage. They are not sent to a server, to the weather sources or to a language model. Export or delete them in Settings. Status: {CLINICAL_REVIEW_STATE}.
-        </p>
-      </Callout>
+    <div className="vy-page rh-health">
+      <div className="rh-health-grid">
+        <CheckIn />
+        <div className="rh-records">
+          <ActivityPanel />
+          <section className="rh-log-library" aria-label="Measurement logs">
+            <h2>Your measurement logs</h2>
+            <p>Record a reading, see your history, or manage a fluid plan.</p>
+            <details className="rh-log-panel" id="health-log-bp"><summary><Icon name="heart" size={22} /><span>Blood pressure</span><Icon name="plus" size={19} /></summary><BloodPressure /></details>
+            <details className="rh-log-panel" id="health-log-pulse"><summary><Icon name="heart" size={22} /><span>Pulse / heart rate</span><Icon name="plus" size={19} /></summary><PulseLog /></details>
+            <details className="rh-log-panel" id="health-log-glucose"><summary><Icon name="glucose" size={22} /><span>Blood sugar / glucose</span><Icon name="plus" size={19} /></summary><Glucose /></details>
+            <details className="rh-log-panel" id="health-log-fluids"><summary><Icon name="drop" size={22} /><span>Fluids & your plan</span><Icon name="plus" size={19} /></summary><Fluids /></details>
+            <details className="rh-log-panel"><summary><Icon name="info" size={22} /><span>Ways to measure</span><Icon name="plus" size={19} /></summary><MeasurementMethods /></details>
+          </section>
+          <details className="rh-log-panel"><summary><Icon name="first-aid" size={22} /><span>First-aid field cards</span><Icon name="plus" size={19} /></summary><Section title="Field cards"><CardLibrary groups={["Emergencies", "Heat and cold"]} /></Section></details>
+          <details className="rh-privacy"><summary><Icon name="lock" size={18} />Your health data stays on this device</summary><p>Readings use this browser&apos;s storage. They are not sent to a server, weather sources or a language model. Export or delete them in Data & Power. Check-in selections are local to this screen. Review status: {CLINICAL_REVIEW_STATE}.</p></details>
+        </div>
+      </div>
     </div>
   );
 }

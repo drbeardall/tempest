@@ -21,6 +21,7 @@ import {
   headingView,
   normalizeBearing,
   positionSummary,
+  powerIsCurrent,
   speakCoord,
 } from "../core.ts";
 import type { CoordFormat, HeadingSample } from "../core.ts";
@@ -30,6 +31,7 @@ import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
 import MapNavigator from "../navigation/MapNavigator.tsx";
 import { useNavigationClock } from "../navigation/useNavigationClock.ts";
+import "../reference-panels.css";
 
 const FORMATS: { value: CoordFormat; label: string }[] = [
   { value: "dd", label: "Decimal" },
@@ -126,25 +128,46 @@ function Compass() {
   const waiting = state === "on" && sample == null;
   const noReading = waiting && startedAt != null && clock - startedAt > 6_000;
   return (
-    <Section title="Compass" lead="A real device heading, available only when your browser and sensor provide it.">
-      <div className="vy-compass">
-        <div className="vy-dial-stage">
-          <Scene name="vista-river" className="vy-dial-bg" alt="" />
+    <section className="vr-card vr-compass-card" aria-label="Compass">
+      <header><Icon name="compass" size={24} /><h1>Compass</h1><span>{view.showNeedle ? "Magnetic north" : "Device heading"}</span></header>
+      <div className="vr-compass-stage">
+          <Scene name="vista-river" className="vr-compass-background" alt="" />
           <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
-        </div>
-        <div className="vy-compass-side">
-          <p className="vy-panel-head">{waiting ? noReading ? "No absolute heading received" : "Waiting for the compass…" : view.text}</p>
-          <p className="vy-lead">{waiting ? noReading ? "This browser has not supplied a north-referenced reading. Relative motion is deliberately ignored. Check motion permissions or use a separate compass." : "Hold the phone approximately flat, screen facing up. Allow motion access if the device asks." : view.detail}</p>
+      </div>
+      <div className="vr-compass-controls">
+          <p>{waiting ? noReading ? "No north-referenced heading received" : "Waiting for a device reading…" : view.text}</p>
           {host.watchHeading ? (
             state === "on" ? <Button icon="stop" onClick={stop}>Stop the compass</Button> : <Button icon="compass" kind="primary" onClick={() => void start()} disabled={state === "starting"}>{state === "starting" ? "Starting…" : "Start the compass"}</Button>
           ) : <p className="vy-note">{host.noHeadingReason}</p>}
-          {error ? <p role="alert" className="vy-note">{error}</p> : null}
-        </div>
       </div>
-      <p className="vy-hint">The web compass uses magnetic north and compensates for screen rotation. A route bearing uses true north; local declination can make them differ. Keep away from steel and magnets, follow device calibration instructions, and compare with a known landmark.</p>
-      <Sources ids={["S22"]} />
-    </Section>
+      {error ? <p role="alert" className="vr-compass-error">{error}</p> : null}
+      {noReading ? <p className="vr-compass-error">This browser has not provided an absolute heading. Check motion permissions or use a separate compass.</p> : null}
+      <details className="vr-compass-details"><summary>Heading & calibration details<Icon name="chevron-down" size={17} /></summary><p>{waiting ? "Hold the phone approximately flat, screen facing up. Allow motion access if the device asks." : view.detail}</p><p>The web compass uses magnetic north and compensates for screen rotation. A route bearing uses true north; local declination can make them differ. Keep away from steel and magnets, follow device calibration instructions, and compare with a known landmark.</p><Sources ids={["S22"]} /></details>
+    </section>
   );
+}
+
+function Readiness() {
+  const { saved, setPlan, power, world, go } = useStore();
+  const packed = new Set(saved.plan.packed);
+  const current = powerIsCurrent(power.sample, world.now);
+  const level = current && power.sample.level != null ? Math.round(power.sample.level * 100) : null;
+  const items = [
+    { id: "phone", label: "Phone, fully charged", detail: level == null ? "Confirm on your device" : `${level}% now · device reported`, icon: "phone" },
+    { id: "power", label: "Power bank & cable", detail: "Confirm both are ready", icon: "battery" },
+    { id: "whistle", label: "Whistle", detail: "Three blasts · pause · repeat", icon: "whistle" },
+    { id: "headlamp", label: "Headlamp", detail: "Check light & spare power", icon: "headlamp" },
+  ];
+  const toggle = (id: string) => setPlan({ packed: packed.has(id) ? saved.plan.packed.filter((item) => item !== id) : [...saved.plan.packed, id] });
+  return <div className="vr-readiness-column">
+    <button type="button" className="vr-map-shortcut" onClick={() => document.getElementById("vr-map-destination")?.scrollIntoView({ block: "start", behavior: "auto" })}><Icon name="map" size={32} /><span><strong>Map & destination</strong><small>Online map · choose your destination</small></span><Icon name="chevron-right" size={20} /></button>
+    <section className="vr-card vr-readiness-card" aria-label="Readiness checklist">
+      <header><Icon name="bag" size={23} /><h2>Readiness Checklist</h2></header>
+      <div className="vr-ready-items">{items.map((item) => <label key={item.id}><input type="checkbox" checked={packed.has(item.id)} onChange={() => toggle(item.id)} /><span><strong>{item.label}</strong><small>{item.detail}</small></span><Icon name={item.icon} size={20} /></label>)}</div>
+      <p>Checks are your confirmations.</p>
+      <button type="button" className="vr-inline-link" onClick={() => go("plan")}><span>Reflective gear, trip plan & full pack list</span><Icon name="chevron-right" size={17} /></button>
+    </section>
+  </div>;
 }
 
 function Position() {
@@ -351,13 +374,15 @@ function Battery() {
 export default function Navigate() {
   const { open } = useStore();
   return (
-    <div className="vy-page">
-      <Compass />
-      <MapNavigator />
-      <Position />
+    <div className="vy-page vr-navigate">
+      <div className="vr-navigation-overview"><Compass /><Readiness /></div>
+      <div id="vr-map-destination"><MapNavigator /></div>
       <Lost />
-      <CheckIn />
-      <Battery />
+      <div className="vr-editors">
+      <details className="vr-disclosure"><summary><Icon name="pin" size={23} /><span><strong>My coordinates</strong><small>Position, accuracy & sharing format</small></span><Icon name="chevron-down" size={18} /></summary><Position /></details>
+      <details className="vr-disclosure"><summary><Icon name="share" size={23} /><span><strong>Check in with someone</strong><small>Prepare a message with your position</small></span><Icon name="chevron-down" size={18} /></summary><CheckIn /></details>
+      <details className="vr-disclosure"><summary><Icon name="battery" size={23} /><span><strong>Make the battery last</strong><small>Conserve power & protect important alerts</small></span><Icon name="chevron-down" size={18} /></summary><Battery /></details>
+      <details className="vr-disclosure"><summary><Icon name="train" size={23} /><span><strong>Road & railway awareness</strong><small>Look, listen & pause your audio</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="At a railroad crossing">
         <List items={CROSSING_PROMPT} ordered />
         <p className="vy-note">{NO_TRAIN_DETECTION}</p>
@@ -366,6 +391,8 @@ export default function Navigate() {
           Railroad crossing card
         </button>
       </Section>
+      </details>
+      <details className="vr-disclosure"><summary><Icon name="map" size={23} /><span><strong>Before you lose signal</strong><small>Offline maps, field cards & trip plans</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="Before you lose signal">
         <List
           items={[
@@ -376,6 +403,8 @@ export default function Navigate() {
           ]}
         />
       </Section>
+      </details>
+      </div>
     </div>
   );
 }

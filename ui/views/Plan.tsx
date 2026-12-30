@@ -27,11 +27,12 @@ import {
 import type { GearItem, RefillStatus } from "../core.ts";
 import { DaylightArc, WaterLine } from "../charts.tsx";
 import type { WaterStop } from "../charts.tsx";
-import { ActionTag, Button, Callout, Chips, IconTile, KeyValue, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
+import { ActionTag, Button, Callout, Chips, KeyValue, List, NumberField, Scene, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
 import { NotLiveNote } from "../sheets.tsx";
 import { usePlanModel } from "../planModel.ts";
 import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
+import "../reference-panels.css";
 
 const KM_PER_MI = 1.609344;
 const FT_PER_M = 3.28084;
@@ -71,7 +72,7 @@ const STATUS_OPTIONS: { value: RefillStatus; label: string }[] = [
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
 export default function Plan() {
-  const { saved, setPlan, world, place, host } = useStore();
+  const { saved, setPlan, world, place, host, go } = useStore();
   const plan = saved.plan;
   const prefs = saved.prefs;
   const units = prefs.units;
@@ -126,49 +127,50 @@ export default function Plan() {
       .filter((line, i, all) => line !== "" || all[i - 1] !== "")
       .join("\n");
 
+  const reveal = (id: string) => {
+    const panel = document.getElementById(id);
+    if (panel instanceof HTMLDetailsElement) { panel.open = true; panel.scrollIntoView({ block: "start", behavior: "auto" }); }
+  };
+
   return (
-    <div className="vy-page">
-      <NotLiveNote />
-      {plan.distanceKm <= 0 ? <Callout tone="unknown" icon="hike" title="Add your route to begin"><p>Enter distance, climb, pace and breaks below. Trip time and water planning need these inputs. The initial pace and reserve are editable planning assumptions.</p></Callout> : null}
+    <div className="vy-page vr-plan">
+      <div className="vr-feature-pair">
+        <section className="vr-card vr-route-overview" aria-label="This outing at a glance">
+          <div className="vr-trail-header">
+            <Scene name="trail-peak" alt="" />
+            <div><p>Explore · {place.name}</p><h1>Trail Planner</h1></div>
+          </div>
+          <button type="button" className="vr-route-name" onClick={() => reveal("vr-route-details")}>
+            <span className="vr-icon-badge"><Icon name="hike" size={23} /></span>
+            <span><strong>{m.routeReady ? route.name : "Plan your route"}</strong><small>{m.routeReady ? `${relativeDay(startAt, world.now, zone)} · ${fmtClock(startAt, zone)} start` : "Add distance, climbing and your pace"}</small></span>
+            <Icon name="chevron-right" size={20} />
+          </button>
+          <dl className="vr-route-stats">
+            <div><dd>{m.routeReady ? fmtDistance(est.distanceKm, units) : "—"}</dd><dt>Distance</dt></div>
+            <div><dd>{m.routeReady ? fmtElevation(est.ascentM, units) : "—"}</dd><dt>Elevation gain</dt></div>
+            <div><dd>{m.routeReady ? `${r1(est.rangeH[0])}–${r1(est.rangeH[1])} h` : "—"}</dd><dt>Est. time</dt></div>
+          </dl>
+          {lateDark ? <p className="vr-route-warning"><Icon name="headlamp" size={17} /><span>Return may be after sunset. Carry a headlamp and review your turn-around time.</span></p> : null}
+        </section>
 
-      <section className="vy-card" aria-label="This outing at a glance">
-        <div className="vy-card-head">
-          <IconTile icon="hike" hue="gold" />
-          <div>
-            <h2>{route.name}</h2>
-            <p className="vy-card-sub">
-              {relativeDay(startAt, world.now, zone)} {fmtClock(startAt, zone)} start. Change anything below.
-            </p>
-          </div>
-        </div>
-        <dl className="vy-stats3 vy-stats3-big">
-          <div>
-            <dd>{plan.distanceKm > 0 ? fmtDistance(est.distanceKm, units) : "Not entered"}</dd>
-            <dt>Distance</dt>
-          </div>
-          <div>
-            <dd>{est.ascentM ? fmtElevation(est.ascentM, units) : "None"}</dd>
-            <dt>Climb</dt>
-          </div>
-          <div>
-            <dd aria-label={`${fmtHours(est.rangeH[0])} to ${fmtHours(est.rangeH[1])}`}>
-              {plan.distanceKm > 0 ? `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` : "Needs route"}
-            </dd>
-            <dt>Estimated time</dt>
-          </div>
-        </dl>
-        {hyd.packL ? (
-          <div className="vy-carry">
-            <Icon name="drop" size={26} />
-            <div>
-              <span>Water to carry (estimate)</span>
-              <strong>{fmtLiterRange(hyd.packL[0], hyd.packL[1], 0)}</strong>
-            </div>
-            <span className="vy-pill-gold">A planning range, not an amount to drink</span>
-          </div>
-        ) : null}
-      </section>
+        <section className="vr-card vr-water-overview" aria-label="Water to carry estimate">
+          <header><Icon name="drop" size={27} /><h2>Water to Carry <small>(Estimate)</small></h2><button type="button" aria-label="Water planning details" onClick={() => reveal("vr-water-details")}><Icon name="info" size={18} /></button></header>
+          <strong className="vr-water-amount">{hyd.packL ? fmtLiterRange(hyd.packL[0], hyd.packL[1], 0) : "— L"}</strong>
+          <p className="vr-water-weight">{hyd.massLb && hyd.massKg ? us ? `${hyd.massLb[0]}–${hyd.massLb[1]} lb of water` : `${hyd.massKg[0]}–${hyd.massKg[1]} kg of water` : "Your route. Your planning range."}</p>
+          <span className="vr-gold-note"><Icon name="info" size={15} />{hyd.packL ? "Planning range · assumptions apply" : "Add route and rate"}</span>
+          <p className="vr-water-context">{hyd.packL ? `Based on ${fmtHours(est.totalH)}, your chosen rate and ${hyd.reserveL} L reserve. Carrying guidance, not a drinking target.` : "Enter the route and choose a water-planning rate to calculate what to carry."}</p>
+          {prefs.fluid.mode === "clinician-plan" ? <p className="vr-water-review">Follow your clinician&apos;s fluid plan. This carrying estimate does not change your drinking limit.</p> : null}
+          {hyd.status !== "needs-rate" ? hyd.flags.map((flag) => <p key={flag} className="vr-water-review" role="status">{flag}</p>) : null}
+          <button type="button" className="vr-card-row" onClick={() => reveal("vr-water-details")}><Icon name="bottle" size={22} /><strong>{hyd.packL ? "Adjust water plan" : "Set up water plan"}</strong><Icon name="chevron-right" size={18} /></button>
+          <button type="button" className="vr-card-row" onClick={() => reveal("vr-pack-details")}><Icon name="bag" size={22} /><strong>Full Packing List <span>({toPack.length})</span></strong><Icon name="chevron-right" size={18} /></button>
+          <button type="button" className="vr-card-row" onClick={() => go("navigate")}><Icon name="map" size={22} /><strong>Map & Navigation</strong><Icon name="chevron-right" size={18} /></button>
+        </section>
+      </div>
 
+      {alerts.length ? <Callout tone="caution" icon="alert" title="Notices for your outing"><p>{alerts.map((a) => a.event).join(" · ")}. Open the forecast details for the affected hours.</p></Callout> : null}
+      {m.routeReady && !cond ? <Callout tone="unknown" icon="info" title="No forecast covers this outing"><p>The time and water estimates use your entries. Weather for the selected hours is unavailable.</p></Callout> : null}
+      <div className="vr-editors">
+      <details className="vr-disclosure" id="vr-route-details"><summary><Icon name="hike" size={22} /><span><strong>Route details</strong><small>Distance, elevation, pace & breaks</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="The route" lead="Enter the route distance and climb you have checked. The map in Navigate can help locate a destination; this planner uses your own route measurements.">
         <div className="vy-fields" key={`${plan.preset}-${units}`}>
           <Num label="Distance" unit={us ? "mi" : "km"} initial={r1(us ? plan.distanceKm / KM_PER_MI : plan.distanceKm)} min={0.1} max={200} onCommit={(n) => n != null && edit({ distanceKm: us ? n * KM_PER_MI : n })} />
@@ -210,8 +212,9 @@ export default function Plan() {
           <summary>What this estimate assumes</summary>
           <List items={[...est.assumptions, "The range is a planning allowance (5% faster to 20% slower while moving), not a statistical interval."]} />
         </details>
-      </Section>
+      </Section></details>
 
+      <details className="vr-disclosure"><summary><Icon name="clock" size={22} /><span><strong>Departure & daylight</strong><small>Start time, return & turn-around</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="When">
         <Chips label="Day" options={dayOptions} value={plan.startDay} onChange={(startDay) => setPlan({ startDay })} />
         <Chips label="Start time" options={hourOptions} value={plan.startHour} onChange={(startHour) => setPlan({ startHour })} />
@@ -241,8 +244,10 @@ export default function Plan() {
             ...(latest != null ? [{ label: "Latest start", value: `${fmtClock(latest, zone)} to finish 30 min before sunset at the slow end` }] : []),
           ]}
         /> : null}
-      </Section>
+      </Section></details>
 
+      <details className="vr-disclosure"><summary><Icon name="partly" size={22} /><span><strong>Weather along your plan</strong><small>Conditions for the outing hours</small></span><Icon name="chevron-down" size={18} /></summary>
+      <NotLiveNote />
       <Section title="The forecast for those hours" aside={win ? <ActionTag action={win.action} /> : <ActionTag action="cannot-assess" />}>
         {cond && win ? (
           <>
@@ -263,8 +268,9 @@ export default function Plan() {
             <p>Clothing, comfort and weather hazards cannot be assessed for this start time. The route time and water plan below still stand.</p>
           </Callout>
         )}
-      </Section>
+      </Section></details>
 
+      <details className="vr-disclosure" id="vr-water-details"><summary><Icon name="drop" size={22} /><span><strong>Water planning</strong><small>Rate, reserve & verified refills</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="Water to carry" lead="An amount to have with you, worked out leg by leg from a rate you choose. It is never an amount you are told to drink.">
         <Chips
           label="Planning rate"
@@ -333,8 +339,9 @@ export default function Plan() {
           <Sources ids={hyd.sourceIds} />
         </details>
         <Calibration onUse={(rateLPerH) => setPlan({ rateId: "custom", customRate: [Math.round(rateLPerH * 0.85 * 100) / 100, Math.round(rateLPerH * 1.15 * 100) / 100] })} us={us} />
-      </Section>
+      </Section></details>
 
+      <details className="vr-disclosure" id="vr-pack-details"><summary><Icon name="bag" size={22} /><span><strong>Readiness checklist</strong><small>{toPack.filter((g) => packed.has(g.id)).length} of {toPack.length} items checked</small></span><Icon name="chevron-down" size={18} /></summary>
       <Section title="Pack and check" aside={<span className="vy-muted">{toPack.filter((g) => packed.has(g.id)).length} of {toPack.length} checked</span>}>
         {review.needed ? (
           <Callout tone="caution" icon="alert" title="Plan review">
@@ -394,7 +401,8 @@ export default function Plan() {
         </div>
         <p className="vy-hint">The list follows the Ten Essentials as the National Park Service describes them, adjusted for this outing&apos;s length, light and forecast.</p>
         <Sources ids={["S13", "S51"]} />
-      </Section>
+      </Section></details>
+      </div>
     </div>
   );
 }

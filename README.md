@@ -16,12 +16,18 @@ This is a functioning development build, not a clinically validated or field-tes
 - [Native setup and verification](mobile/README.md).
 - [Provider documentation](packages/providers/README.md) and [actual live-check evidence](docs/evidence/live-providers-2026-12-30.json).
 
+## Reference UI rebuild
+
+The December 30 visual do-over uses the supplied boards as the layout specification. The app opens directly into a compact brand header and gold **Today · Explore · Guard · Navigate · Health** tabs. The original mountain, smoke and ocean artwork is placed inside the working screens. Four illustrated gear rows, the large route/water card, a prominent compass and the six-tile wellness check-in follow the boards' hierarchy. Detailed entry forms and secondary explanations expand when needed.
+
+See [the reference comparison and verification record](docs/REFERENCE_UI_REBUILD.md) and [the actual rendered screens](design/rebuilt/README.md). The previous large welcome poster, side rail and decorative footer are removed.
+
 ## What works
 
 | Area | Implemented behavior |
 |---|---|
 | Today | Selected-place forecast, sun/comfort windows, UV, air/smoke context, clothing, umbrella, footwear and packing guidance with source status |
-| Plan | User-entered distance, climb, pace and breaks; daylight and turn-around planning; explicitly assumed water-carry range and optional refill handling; no estimate for an incomplete route |
+| Explore | User-entered distance, climb, pace and breaks; daylight and turn-around planning; explicitly assumed water-carry range and optional refill handling; no estimate for an incomplete route |
 | Guard | NWS notices in the issuer's wording, modeled air quality, regional pollen, coastal wave/tide context, official water-quality links, field cards and contextual preparation |
 | Navigate | Actual compass where supported, permission and stale-reading handling, consent-based online map, real location fixes, destination search/coordinates and directions opened in a map app |
 | Health | Red-flag check-in, manual blood-pressure/glucose/fluid/pulse logs; pulse method/source/time; no inferred vital signs or composite wellness score |

@@ -3,10 +3,10 @@ import { Pressable, Share, StyleSheet, View } from "react-native";
 import { Icon } from "../art";
 import { DAY, HOUR, REFERENCE_RATES, calibrateSweatRate, fmtClock, fmtDistance, fmtElevation, fmtHours, fmtLiterRange, fmtPrecip, fmtSpeed, fmtTemp, fmtWeekday, kgToLb, lbToKg, relativeDay } from "../core";
 import type { GearItem, PlanState, RefillStatus } from "../core";
-import { ActionTag, BigNumber, Btn, Bullets, Callout, Chips, Details, IconTile, KeyValue, Note, Num, Section, Sources, T, Tag, Toggle, Wrap, cardStyle } from "../kit";
+import { ActionTag, BigNumber, Btn, Bullets, Callout, Chips, Details, KeyValue, Note, Num, Section, Sources, T, Tag, Toggle, Wrap, cardStyle } from "../kit";
 import { NotLiveNote } from "../sheets";
+import { Disclosure, PhotoHeading } from "../Reference";
 import { useStore } from "../store";
-import { tint } from "../theme";
 
 const KM_PER_MI = 1.609344;
 const FT_PER_M = 3.28084;
@@ -108,50 +108,30 @@ export default function Plan() {
 
   return (
     <View style={styles.page}>
-      <NotLiveNote />
-
-      <View accessibilityLabel="This outing at a glance" style={[{ gap: 12, padding: 17, borderRadius: 22, borderWidth: 1 }, cardStyle(c)]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <IconTile icon="hike" hue="gold" />
-          <View style={{ flex: 1 }}>
-            <T v="h2">{route.name}</T>
-            <T v="hint">
-              {routeReady ? `${relativeDay(startAt, world.now, zone)} ${fmtClock(startAt, zone)} start. Change anything below.` : "Enter your actual route distance and pace to estimate this outing."}
-            </T>
-          </View>
-        </View>
-        <View style={{ flexDirection: "row" }}>
+      <View style={[{ gap: 10, padding: 0, borderRadius: 13, borderWidth: 1, overflow: "hidden" }, cardStyle(c)]}>
+        <PhotoHeading scene="trail-peak" title="Trail Planner" subtitle={routeReady ? route.name : "Your next outing starts here"} height={166} />
+        <View style={{ flexDirection: "row", paddingHorizontal: 8, paddingBottom: 12 }}>
           {[
-            { label: "Distance", value: routeReady ? fmtDistance(est.distanceKm, units) : "Not entered" },
-            { label: "Climb", value: routeReady ? est.ascentM ? fmtElevation(est.ascentM, units) : "None entered" : "—" },
-            { label: "Estimated time", value: routeReady ? `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` : "Add route" },
-          ].map((x, i) => (
-            <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.value}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: c.line }}>
-              <T v="strong" style={{ fontSize: 18, lineHeight: 23, textAlign: "center" }}>
-                {x.value}
-              </T>
-              <T v="hint">{x.label}</T>
-            </View>
-          ))}
+            { label: "Distance", value: routeReady ? fmtDistance(est.distanceKm, units) : "—" },
+            { label: "Gain", value: routeReady ? fmtElevation(est.ascentM, units) : "—" },
+            { label: "Est. time", value: routeReady ? `${est.rangeH[0].toFixed(1)}–${est.rangeH[1].toFixed(1)} h` : "—" },
+          ].map((x, i) => <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.value}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: c.line }}>
+            <T v="strong" style={{ fontSize: 18, lineHeight: 23, textAlign: "center" }}>{x.value}</T><T v="hint">{x.label}</T>
+          </View>)}
         </View>
-        {hyd.packL ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, padding: 13, borderRadius: 14, borderWidth: 1, borderColor: c.line, backgroundColor: tint(c.surface2, 0.46) }}>
-            <Icon name="drop" size={26} color={c.hue.blue} />
-            <View style={{ flex: 1, minWidth: 130 }}>
-              <T v="small">Water to carry (estimate)</T>
-              <T v="title" style={{ fontSize: 30, lineHeight: 34 }}>
-                {fmtLiterRange(hyd.packL[0], hyd.packL[1], 0)}
-              </T>
-            </View>
-            <View style={{ paddingVertical: 5, paddingHorizontal: 11, borderRadius: 999, backgroundColor: "#F2B760" }}>
-              <T v="small" color="#1C1305" style={{ fontSize: 12.5 }}>
-                A planning range, not an amount to drink
-              </T>
-            </View>
-          </View>
-        ) : null}
       </View>
+      <View style={[{ padding: 14, gap: 8, borderRadius: 13, borderWidth: 1 }, cardStyle(c)]} accessibilityLabel="Water to carry estimate">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><Icon name="drop" size={27} color={c.hue.blue} /><T v="strong">Water to Carry</T><T v="hint">Estimate</T></View>
+        <T v="title" style={{ fontSize: 40, lineHeight: 48, textAlign: "center" }}>{hyd.packL ? fmtLiterRange(hyd.packL[0], hyd.packL[1], 0) : "— L"}</T>
+        {hyd.massKg && hyd.massLb ? <T v="small" style={{ textAlign: "center" }}>{us ? `${hyd.massLb[0]}–${hyd.massLb[1]} lb` : `${hyd.massKg[0]}–${hyd.massKg[1]} kg`} of water</T> : null}
+        <View style={{ alignSelf: "center", paddingVertical: 4, paddingHorizontal: 10, borderRadius: 7, backgroundColor: "#F2B760" }}><T v="small" color="#1C1305" style={{ fontSize: 12.5 }}>{hyd.packL ? "Planning range · not an amount to drink" : routeReady ? "Choose a planning rate below" : "Add your route & planning rate"}</T></View>
+        <T v="small">{hyd.packL ? `Based on your entered route, pace, rate and reserve.${hyd.accepted.length ? " Includes verified refills." : " No refill counted."}` : "Enter distance, climb and pace, then choose a water-planning rate to see your carrying estimate."}</T>
+        {hyd.flags.length && hyd.status !== "needs-rate" ? <Bullets items={hyd.flags} /> : null}
+      </View>
+      {lateDark && sunset != null ? <Callout tone="caution" icon="headlamp" title="This plan may finish after sunset"><T v="small">Sunset is {fmtClock(sunset, zone)}. Review your start time and carry a headlamp for everyone.</T></Callout> : null}
+      {alerts.length ? <Callout tone="caution" icon="alert" title="Alerts overlap your outing"><T v="small">{alerts.map((a) => a.event).join(", ")}</T></Callout> : null}
 
+      <Disclosure title="Route details" icon="hike">
       <Section title="The route" lead="Enter the distance and climb for your actual outing. Confirm them with your map or route provider; Veyentra has not surveyed the trail.">
         <View key={`${plan.preset}-${units}`}>
           <Wrap>
@@ -185,7 +165,9 @@ export default function Plan() {
         </Details>
         </> : <Callout tone="unknown" icon="info" title="Add your route"><T v="small">A positive distance and a valid pace, climb and break time are needed before an outing duration can be calculated.</T></Callout>}
       </Section>
+      </Disclosure>
 
+      <Disclosure title="Start time & daylight" icon="clock">
       <Section title="When">
         <Chips label="Day" options={dayOptions} value={plan.startDay} onChange={(startDay) => setPlan({ startDay })} />
         <Chips label="Start time" options={hourOptions} value={plan.startHour} onChange={(startHour) => setPlan({ startHour })} />
@@ -211,7 +193,9 @@ export default function Plan() {
           ]}
         />
       </Section>
+      </Disclosure>
 
+      <Disclosure title="Weather along your plan" icon="sun">
       <Section title="The forecast for those hours" aside={<ActionTag action={win ? win.action : "cannot-assess"} />}>
         {cond && win ? (
           <>
@@ -233,7 +217,9 @@ export default function Plan() {
           </Callout>
         )}
       </Section>
+      </Disclosure>
 
+      <Disclosure title="Water planning & refills" icon="drop">
       <Section title="Water to carry" lead="An amount to have with you, worked out leg by leg from a rate you choose. It is never an amount you are told to drink.">
         <Chips
           label="Planning rate"
@@ -297,7 +283,9 @@ export default function Plan() {
         </Details>
         <Calibration us={us} onUse={(rate) => setPlan({ rateId: "custom", customRate: [r2(rate * 0.85), r2(rate * 1.15)] })} />
       </Section>
+      </Disclosure>
 
+      <Disclosure title="Packing list & trip sharing" icon="bag">
       <Section title="Pack and check" aside={<T v="hint">{`${toPack.filter((g) => packed.has(g.id)).length} of ${toPack.length} checked`}</T>}>
         {!routeReady ? <Note>These are preparation basics. Enter your route, timing and water-planning inputs before reviewing the complete outing list.</Note> : null}
         {review.needed ? (
@@ -361,12 +349,14 @@ export default function Plan() {
         <Note>Tell someone before you go. A plan on your phone helps nobody if the phone is with you.</Note>
         <Sources ids={["S13", "S51"]} />
       </Section>
+      </Disclosure>
+      <Disclosure title="Live data status" icon="info"><NotLiveNote /></Disclosure>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 16, paddingBottom: 36, gap: 14 },
+  page: { padding: 12, paddingBottom: 24, gap: 10 },
   check: { flexDirection: "row", gap: 12, paddingVertical: 11, alignItems: "flex-start" },
   box: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

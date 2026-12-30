@@ -35,9 +35,9 @@ export interface Palette {
 export type Hue = "teal" | "gold" | "coral" | "green" | "violet" | "blue";
 
 export const DARK: Palette = {
-  bg: "#06131D",
-  surface: "#10293A",
-  surface2: "#183A4D",
+  bg: "#071B24",
+  surface: "#0B3039",
+  surface2: "#123E46",
   line: "rgba(164,224,228,0.14)",
   line2: "rgba(164,224,228,0.32)",
   ink: "#F6F3EA",
@@ -57,8 +57,8 @@ export const DARK: Palette = {
   noticeBg: "rgba(98,216,202,0.12)",
   unknown: "#AEBDC6",
   unknownBg: "rgba(174,189,198,0.10)",
-  card: "rgba(20,56,70,0.80)",
-  cardLine: "rgba(126,234,224,0.36)",
+  card: "#0C2D36",
+  cardLine: "rgba(96,181,181,0.48)",
   gold: "#F2B760",
   gold2: "#FFD98A",
   hue: { teal: "#62D8CA", gold: "#F2B760", coral: "#FF8F78", green: "#74DE9C", violet: "#C6A8FF", blue: "#80C8F4" },
