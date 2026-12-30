@@ -97,7 +97,7 @@ function Rail({ brand }: { brand: BrandText }) {
         {TABS.map((t) => item(t.route, t.label, t.icon))}
         <hr />
         {item("guide", "Ask the Guide", "guide")}
-        {item("more", "Settings and sources", "sliders")}
+        {item("more", "Data & Power", "sliders")}
       </div>
       <button type="button" className="vy-btn vy-btn-danger vy-btn-full" onClick={() => open({ kind: "help" })}>
         <Icon name="help" size={18} />
@@ -164,7 +164,7 @@ function Head({ scene }: { scene: SceneKey }) {
     case "guide":
       return <PageHead title="Ask the Guide" lead="Answers built from the rules and sources in this app. It says so when it does not know." scene={scene} icon="guide" />;
     case "more":
-      return <PageHead title="Settings and sources" lead="Appearance, your data, and the evidence behind every rule." icon="sliders" hue="teal" />;
+      return <PageHead title="Data & Power" lead="Phone power, live sources, refresh schedules, appearance and your data." icon="sliders" hue="teal" />;
     default:
       return null;
   }

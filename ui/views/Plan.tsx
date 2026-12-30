@@ -8,7 +8,6 @@
 import { useMemo, useState } from "react";
 import {
   DAY,
-  FIXTURE_10_7,
   HOUR,
   REFERENCE_RATES,
   calibrateSweatRate,
@@ -26,7 +25,7 @@ import {
   relativeDay,
 } from "../core.ts";
 import type { GearItem, RefillStatus } from "../core.ts";
-import { DaylightArc, Profile, WaterLine } from "../charts.tsx";
+import { DaylightArc, WaterLine } from "../charts.tsx";
 import type { WaterStop } from "../charts.tsx";
 import { ActionTag, Button, Callout, Chips, IconTile, KeyValue, List, NumberField, Section, Sources, Toggle, ToneTag } from "../kit.tsx";
 import { NotLiveNote } from "../sheets.tsx";
@@ -80,7 +79,7 @@ export default function Plan() {
   const us = units === "us";
 
   const m = usePlanModel();
-  const { fixture, route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, win, cond, alerts, official, hyd, day0 } = m;
+  const { route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, win, cond, alerts, official, hyd, day0 } = m;
 
   const stops: WaterStop[] = [
     { name: "Start", at: 0, kind: "start" },
@@ -98,17 +97,6 @@ export default function Plan() {
   const leave = gear.filter((g) => g.cls === "not-needed" || g.cls === "not-suitable");
   const groups = [...new Set(toPack.map((g) => groupOf(g)))];
   const toggle = (id: string) => setPlan({ packed: packed.has(id) ? plan.packed.filter((x) => x !== id) : [...plan.packed, id] });
-
-  const profile = fixture
-    ? FIXTURE_10_7.route.segments.reduce<{ km: number; m: number }[]>(
-        (acc, seg) => {
-          const last = acc[acc.length - 1] as { km: number; m: number };
-          acc.push({ km: last.km + seg.km, m: last.m + seg.ascentM - seg.descentM });
-          return acc;
-        },
-        [{ km: 0, m: 0 }],
-      )
-    : null;
 
   const edit = (patch: Partial<typeof plan>) => setPlan({ ...patch, preset: "custom" });
   const dayOptions = [0, 1, 2].map((d) => ({ value: d as 0 | 1 | 2, label: d === 0 ? "Today" : d === 1 ? "Tomorrow" : fmtWeekday(day0 + d * DAY + 12 * HOUR, zone, true) }));
@@ -141,6 +129,7 @@ export default function Plan() {
   return (
     <div className="vy-page">
       <NotLiveNote />
+      {plan.distanceKm <= 0 ? <Callout tone="unknown" icon="hike" title="Add your route to begin"><p>Enter distance, climb, pace and breaks below. Trip time and water planning need these inputs. The initial pace and reserve are editable planning assumptions.</p></Callout> : null}
 
       <section className="vy-card" aria-label="This outing at a glance">
         <div className="vy-card-head">
@@ -154,7 +143,7 @@ export default function Plan() {
         </div>
         <dl className="vy-stats3 vy-stats3-big">
           <div>
-            <dd>{fmtDistance(est.distanceKm, units)}</dd>
+            <dd>{plan.distanceKm > 0 ? fmtDistance(est.distanceKm, units) : "Not entered"}</dd>
             <dt>Distance</dt>
           </div>
           <div>
@@ -163,7 +152,7 @@ export default function Plan() {
           </div>
           <div>
             <dd aria-label={`${fmtHours(est.rangeH[0])} to ${fmtHours(est.rangeH[1])}`}>
-              {(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–{(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h
+              {plan.distanceKm > 0 ? `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` : "Needs route"}
             </dd>
             <dt>Estimated time</dt>
           </div>
@@ -180,25 +169,14 @@ export default function Plan() {
         ) : null}
       </section>
 
-      <Section title="The route" lead="Start with the example from the specification, or put in your own numbers. This build has no map: distance and climb are what you enter.">
-        <Chips
-          label="Route"
-          wrap
-          options={[
-            { value: "fixture", label: "Example: 10.7 mi loop", icon: "hike" },
-            { value: "custom", label: "My own numbers", icon: "edit" },
-          ]}
-          value={plan.preset}
-          onChange={(preset) => setPlan(preset === "fixture" ? { preset, distanceKm: 10.7 * KM_PER_MI, ascentM: 740, paceKmh: 2 * KM_PER_MI, paceKind: "known", breaksMin: 39 } : { preset })}
-        />
+      <Section title="The route" lead="Enter the route distance and climb you have checked. The map in Navigate can help locate a destination; this planner uses your own route measurements.">
         <div className="vy-fields" key={`${plan.preset}-${units}`}>
           <Num label="Distance" unit={us ? "mi" : "km"} initial={r1(us ? plan.distanceKm / KM_PER_MI : plan.distanceKm)} min={0.1} max={200} onCommit={(n) => n != null && edit({ distanceKm: us ? n * KM_PER_MI : n })} />
           <Num label="Total climb" unit={us ? "ft" : "m"} initial={Math.round(us ? plan.ascentM * FT_PER_M : plan.ascentM)} max={30000} onCommit={(n) => edit({ ascentM: n == null ? 0 : us ? n / FT_PER_M : n })} />
           <Num label="Pace" unit={us ? "mph" : "km/h"} initial={r1(us ? plan.paceKmh / KM_PER_MI : plan.paceKmh)} min={0.3} max={25} onCommit={(n) => n != null && edit({ paceKmh: us ? n * KM_PER_MI : n })} />
           <Num label="Breaks" unit="min" initial={plan.breaksMin} max={600} onCommit={(n) => edit({ breaksMin: n ?? 0 })} />
         </div>
-        {!fixture ? (
-          <Chips
+        <Chips
             label="What the pace means"
             wrap
             options={[
@@ -208,8 +186,7 @@ export default function Plan() {
             value={plan.paceKind}
             onChange={(paceKind) => setPlan({ paceKind })}
           />
-        ) : null}
-        <div className="vy-stats">
+        {m.routeReady ? <div className="vy-stats">
           <div>
             <span>Door to door</span>
             <strong>{fmtHours(est.totalH)}</strong>
@@ -228,7 +205,7 @@ export default function Plan() {
             <small>{est.ascentM ? `${fmtElevation(est.ascentM, units)} of climb` : "No climb entered"}</small>
           </div>
         </div>
-        {profile ? <Profile points={profile} units={units} /> : null}
+        : null}
         <details className="vy-details">
           <summary>What this estimate assumes</summary>
           <List items={[...est.assumptions, "The range is a planning allowance (5% faster to 20% slower while moving), not a statistical interval."]} />
@@ -238,11 +215,11 @@ export default function Plan() {
       <Section title="When">
         <Chips label="Day" options={dayOptions} value={plan.startDay} onChange={(startDay) => setPlan({ startDay })} />
         <Chips label="Start time" options={hourOptions} value={plan.startHour} onChange={(startHour) => setPlan({ startHour })} />
-        {sunrise != null && sunset != null ? (
+        {m.routeReady && sunrise != null && sunset != null ? (
           <DaylightArc sunrise={sunrise} sunset={sunset} start={startAt} finish={finishAt} finishLate={finishLate} turnaround={turn} now={world.now} zone={zone} />
         ) : (
-          <Callout tone="unknown" icon="info" title="Sunrise and sunset unavailable">
-            <p>Without them there is no latest-start or turn-around time. Carry a light.</p>
+          <Callout tone="unknown" icon="info" title={m.routeReady ? "Sunrise and sunset unavailable" : "Add a route for trip times"}>
+            <p>{m.routeReady ? "Without them there is no latest-start or turn-around time. Carry a light." : "The start time can be chosen now; estimated return and turn-around times need a route."}</p>
           </Callout>
         )}
         {startAt < world.now ? (
@@ -257,13 +234,13 @@ export default function Plan() {
             </p>
           </Callout>
         ) : null}
-        <KeyValue
+        {m.routeReady ? <KeyValue
           rows={[
             { label: "Expected back", value: `${fmtClock(finishAt, zone)} (as late as ${fmtClock(finishLate, zone)})` },
             ...(turn != null ? [{ label: "Turn around by", value: `${fmtClock(turn, zone)}, wherever you are` }] : []),
             ...(latest != null ? [{ label: "Latest start", value: `${fmtClock(latest, zone)} to finish 30 min before sunset at the slow end` }] : []),
           ]}
-        />
+        /> : null}
       </Section>
 
       <Section title="The forecast for those hours" aside={win ? <ActionTag action={win.action} /> : <ActionTag action="cannot-assess" />}>
@@ -293,7 +270,6 @@ export default function Plan() {
           label="Planning rate"
           wrap
           options={[
-            { value: "fixture", label: "Example hiker, 0.5–0.7 L/h" },
             ...REFERENCE_RATES.map((r) => ({ value: r.id, label: `${r.label}, ${r.rate.lo}–${r.rate.hi} L/h` })),
             { value: "custom", label: "My own range" },
             { value: "none", label: "No rate" },
@@ -406,7 +382,7 @@ export default function Plan() {
         ) : null}
         <div className="vy-callout-actions">
           {host.save ? (
-            <Button icon="download" kind="primary" onClick={() => void host.save?.("veyentra-trip-plan.txt", tripText(), "text/plain")}>
+            <Button icon="download" kind="primary" disabled={!m.routeReady} onClick={() => void host.save?.("veyentra-trip-plan.txt", tripText(), "text/plain")}>
               Save a trip plan to leave behind
             </Button>
           ) : null}

@@ -8,9 +8,11 @@ import * as Location from "expo-location";
 import * as Speech from "expo-speech";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useColorScheme } from "react-native";
-import { DEFAULT_SAVED, STORAGE_KEY, displayWorld, isBlackout, latestOnly, loadWorld, nearestStation, placeFromCoords, planModel, resolvePlace, reviveSaved, todayModel, worldKey } from "./core";
-import type { Finding, GearItem, HealthLog, LiveWorld, OfficialAlert, PlaceRef, PlanModel, PlanState, PositionFix, Saved, TodayModel, UserPrefs, World, WorldStatus } from "./core";
+import { AppState, useColorScheme } from "react-native";
+import { DEFAULT_SAVED, STORAGE_KEY, displayWorld, latestOnly, loadWorld, nearestStation, placeFromCoords, planModel, planRefresh, normalizeRefreshSettings, resolvePlace, reviveSaved, todayModel, worldKey } from "./core";
+import type { Finding, GearItem, HealthLog, LiveSource, LiveWorld, OfficialAlert, PlaceRef, PlanModel, PlanState, PositionFix, PowerSample, Saved, TodayModel, UserPrefs, World, WorldStatus } from "./core";
+import { useNativePower } from "./power";
+import { useNativeActivity } from "./activity";
 import { DARK, LIGHT } from "./theme";
 import type { Palette } from "./theme";
 
@@ -40,6 +42,15 @@ export interface Store {
   worldErrors: { source: string; message: string }[];
   refresh: () => void;
   refreshing: boolean;
+  refreshNote: string | null;
+  refreshSchedule: ReturnType<typeof planRefresh>;
+  lastAttemptAt: Partial<Record<LiveSource, number>>;
+  power: PowerSample;
+  powerLabel: string;
+  powerError: string | null;
+  powerHistory: PowerSample[];
+  refreshPower: () => Promise<void>;
+  activity: ReturnType<typeof useNativeActivity>;
   place: PlaceRef;
   today: TodayModel;
   plan: PlanModel;
@@ -73,21 +84,28 @@ export function useStore(): Store {
 
 export function StoreProvider({ initial, children }: { initial: Saved; children: ReactNode }) {
   const [saved, dispatch] = useReducer(reducer, initial);
+  const activity = useNativeActivity();
+  const resetActivity = activity.reset;
   const savedRef = useRef(saved);
+  const placeSelection = useRef(0);
   useEffect(() => {
     savedRef.current = saved;
     // Health data stays on the device: this is the only place it is written.
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(saved)).catch(() => undefined);
   }, [saved]);
 
-  const patch = useCallback((p: Partial<Saved>) => dispatch({ type: "patch", patch: p }), []);
+  const patch = useCallback((p: Partial<Saved>) => {
+    if (p.placeId !== undefined || p.here !== undefined) placeSelection.current++;
+    dispatch({ type: "patch", patch: p });
+  }, []);
   const setPrefs = useCallback((p: Partial<UserPrefs>) => dispatch({ type: "patch", patch: { prefs: { ...savedRef.current.prefs, ...p } } }), []);
   const setPlan = useCallback((p: Partial<PlanState>) => dispatch({ type: "patch", patch: { plan: { ...savedRef.current.plan, ...p } } }), []);
   const setHealth = useCallback((p: Partial<HealthLog>) => dispatch({ type: "patch", patch: { health: { ...savedRef.current.health, ...p } } }), []);
   const reset = useCallback(() => {
+    resetActivity();
     AsyncStorage.removeItem(STORAGE_KEY).catch(() => undefined);
     dispatch({ type: "replace", saved: DEFAULT_SAVED });
-  }, []);
+  }, [resetActivity]);
 
   /* clock */
   const [tick, setTick] = useState(() => Date.now());
@@ -97,48 +115,79 @@ export function StoreProvider({ initial, children }: { initial: Saved; children:
   }, []);
 
   /* world */
-  const savedPlace = useMemo(() => resolvePlace(saved), [saved]);
-  const key = worldKey(saved.scenario, savedPlace);
+  const savedPlace = resolvePlace(saved);
+  const key = worldKey(null, savedPlace);
   const [live, setLive] = useState<LiveWorld | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // The request that last finished, so "refreshing" can be derived without setting state in the effect.
-  const [settled, setSettled] = useState<{ key: string; n: number } | null>(null);
   const guard = useRef(latestOnly());
-  const [refreshCount, setRefreshCount] = useState(0);
-  const refresh = useCallback(() => setRefreshCount((n) => n + 1), []);
-
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState<string | null>(null);
+  const [attemptState, setAttemptState] = useState<{ key: string; values: Partial<Record<LiveSource, number>> }>({ key, values: {} });
+  const lastAttemptAt = attemptState.key === key ? attemptState.values : {};
+  const attempts = useRef<Partial<Record<LiveSource, number>>>({});
+  const [foreground, setForeground] = useState(AppState.currentState !== "background" && AppState.currentState !== "inactive");
+  const battery = useNativePower();
+  const powerRef = useRef(battery.sample);
+  useEffect(() => { powerRef.current = battery.sample; }, [battery.sample]);
+  const requestNow = useRef<(manual?: boolean) => void>(() => undefined);
+  const refresh = useCallback(() => requestNow.current(true), []);
   useEffect(() => {
-    if (saved.scenario) return;
     const g = guard.current;
-    const run = () => {
+    let stopped = false;
+    let busy = false;
+    let previous: World | undefined;
+    attempts.current = {};
+    const run = (manual = false) => {
+      const active = AppState.currentState !== "background" && AppState.currentState !== "inactive";
+      if (stopped || busy || !active) return;
+      const now = Date.now();
+      const due = planRefresh(normalizeRefreshSettings(savedRef.current.refresh), { now, lastAttemptAt: attempts.current, online: true, visibility: "foreground", power: powerRef.current, manual });
+      if (!due.due.length) {
+        if (manual) setRefreshNote(due.pausedReason || "Sources were requested recently. Their minimum intervals prevent duplicate requests; the last request times are shown below.");
+        return;
+      }
+      busy = true;
+      setRefreshNote(null);
+      setRefreshing(true);
+      attempts.current = { ...attempts.current, ...Object.fromEntries(due.due.map((source) => [source, now])) };
+      setAttemptState({ key, values: attempts.current });
       const req = g.begin();
-      loadWorld(savedPlace, { fetch: (url, init) => fetch(url, init), now: () => Date.now() }, req.signal)
+      loadWorld(savedPlace, { fetch: (url, init) => fetch(url, init), now: () => Date.now() }, req.signal, { sources: due.due, previous })
         .then((result) => {
-          if (!g.isCurrent(req.id)) return;
-          if (isBlackout(result)) setFailed(key);
-          else {
-            setFailed(null);
-            setLive({ key, world: result.world, errors: result.errors });
-          }
+          if (stopped || !g.isCurrent(req.id)) return;
+          previous = result.world;
+          setFailed(null);
+          setLive({ key, world: result.world, errors: result.errors });
         })
         .catch(() => {
-          if (g.isCurrent(req.id)) setFailed(key);
+          if (!stopped && g.isCurrent(req.id)) setFailed(key);
         })
         .finally(() => {
-          if (g.isCurrent(req.id)) setSettled({ key, n: refreshCount });
+          busy = false;
+          if (!stopped && g.isCurrent(req.id)) setRefreshing(false);
         });
     };
-    run();
-    const id = setInterval(run, 10 * 60_000);
+    requestNow.current = run;
+    const initial = setTimeout(() => run(), 0);
+    const id = setInterval(() => run(), 15_000);
+    const app = AppState.addEventListener("change", (state) => {
+      setForeground(state === "active");
+      if (state === "active") { setTick(Date.now()); run(); }
+    });
     return () => {
+      stopped = true;
+      clearTimeout(initial);
       clearInterval(id);
+      app.remove();
       g.cancel();
     };
-  }, [key, savedPlace, saved.scenario, refreshCount]);
+  }, [key, savedPlace]);
+
+  const refreshSchedule = planRefresh(normalizeRefreshSettings(saved.refresh), { now: tick, lastAttemptAt, online: true, visibility: foreground ? "foreground" : "background", power: battery.sample });
 
   const shown = useMemo(
-    () => displayWorld({ scenario: saved.scenario, place: savedPlace, live, failedKey: failed, canFetch: true, noFetchReason: "", now: tick }),
-    [saved.scenario, savedPlace, live, failed, tick],
+    () => displayWorld({ scenario: null, place: savedPlace, live, failedKey: failed, canFetch: saved.refresh.preset !== "manual" || refreshing, noFetchReason: "Automatic refresh is paused. Use Refresh in settings to request data.", now: tick }),
+    [savedPlace, live, failed, tick, saved.refresh.preset, refreshing],
   );
   const world = shown.world;
 
@@ -165,29 +214,38 @@ export function StoreProvider({ initial, children }: { initial: Saved; children:
 
   /* position: only ever on a tap */
   const [pos, setPos] = useState<{ fix: PositionFix | null; busy: boolean; error: string | null }>({ fix: null, busy: false, error: null });
+  const positionRequest = useRef(0);
   const locate = useCallback(async (): Promise<PositionFix | null> => {
+    const current = ++positionRequest.current;
     setPos((p) => ({ ...p, busy: true, error: null }));
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
+      if (current !== positionRequest.current) return null;
       if (!perm.granted) {
         setPos((p) => ({ ...p, busy: false, error: "Location permission was declined. You can turn it on in the system settings." }));
         return null;
       }
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const fix: PositionFix = { lat: loc.coords.latitude, lon: loc.coords.longitude, accuracyM: loc.coords.accuracy ?? null, at: loc.timestamp };
+      if (current !== positionRequest.current) return null;
+      if (!Number.isFinite(loc.coords.latitude) || Math.abs(loc.coords.latitude) > 90 || !Number.isFinite(loc.coords.longitude) || Math.abs(loc.coords.longitude) > 180 || !Number.isFinite(loc.timestamp)) throw new Error("Invalid position");
+      const accuracy = loc.coords.accuracy;
+      const fix: PositionFix = { lat: loc.coords.latitude, lon: loc.coords.longitude, accuracyM: accuracy != null && Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null, at: loc.timestamp };
       setPos({ fix, busy: false, error: null });
       return fix;
     } catch {
+      if (current !== positionRequest.current) return null;
       setPos((p) => ({ ...p, busy: false, error: "The device could not get a position." }));
       return null;
     }
   }, []);
   const goToMyLocation = useCallback(async () => {
+    const currentSelection = placeSelection.current;
     const fix = await locate();
-    if (!fix) return;
+    if (!fix || currentSelection !== placeSelection.current) return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const here = placeFromCoords(fix.lat, fix.lon, "Current location", tz, -new Date().getTimezoneOffset() * 60, "From this device");
     const station = nearestStation(fix.lat, fix.lon, 15);
+    placeSelection.current++;
     dispatch({ type: "patch", patch: { placeId: "here", here: station ? { ...here, coastal: true, terrain: "coast" } : here, scenario: null } });
   }, [locate]);
 
@@ -210,7 +268,16 @@ export function StoreProvider({ initial, children }: { initial: Saved; children:
     worldStatus: shown.status,
     worldErrors: shown.errors,
     refresh,
-    refreshing: !saved.scenario && (settled?.key !== key || settled.n !== refreshCount),
+    refreshing,
+    refreshNote,
+    refreshSchedule,
+    lastAttemptAt,
+    power: battery.sample,
+    powerLabel: battery.label,
+    powerError: battery.error,
+    powerHistory: battery.history,
+    refreshPower: battery.update,
+    activity,
     place: world.place,
     today,
     plan,

@@ -7,6 +7,8 @@ import {
   HOUR,
   OUTFIT_DARK,
   OUTFIT_LIGHT,
+  POLLEN_LABELS,
+  POLLEN_SPECIES,
   alertState,
   aqiCategory,
   condition,
@@ -26,6 +28,7 @@ import {
   maxOf,
   outfitFigure,
   outfitFromPlan,
+  pollenAt,
   relativeDay,
   scenePhoto,
   startOfLocalDay,
@@ -39,6 +42,8 @@ import type { PieceKey } from "../scenes";
 import { NotLiveNote } from "../sheets";
 import { useStore } from "../store";
 import { FONT, tint, toneColors } from "../theme";
+import { PowerMonitor } from "../power";
+import { ActivityPanel } from "../ActivityPanel";
 import type { Tone } from "../theme";
 
 const sentenceCase = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -63,7 +68,7 @@ function Hero({ topInset }: { topInset: number }) {
     [place.terrain, sky.elevation, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.waveM],
   );
   const h = today.hero;
-  const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
+  const badge = worldStatus === "loading" ? "Loading live data" : worldStatus === "live" ? null : "Data unavailable";
   const shadow = { textShadowColor: "rgba(3,9,16,0.62)", textShadowRadius: 12, textShadowOffset: { width: 0, height: 1 } };
   const wide = width >= 700;
   const greeting = `${greetingFor(localParts(world.now, place.zone).hour)}${saved.name ? `, ${saved.name}` : ""}`;
@@ -104,7 +109,7 @@ function Hero({ topInset }: { topInset: number }) {
           </Text>
           {badge ? (
             <View style={styles.badge}>
-              <Icon name={worldStatus === "demo" ? "info" : "clock"} size={13} color="#FFFFFF" />
+              <Icon name="clock" size={13} color="#FFFFFF" />
               <Text style={{ fontFamily: FONT.semi, fontSize: 12 * scale, color: "#FFFFFF" }}>{badge}</Text>
             </View>
           ) : null}
@@ -127,6 +132,9 @@ function Tiles() {
   const uvPeak = world.weather ? maxOf(hoursBetween(world.weather, day0, day0 + 24 * HOUR), (p) => p.uv) : null;
   const uv = uvPeak != null ? uvBand(uvPeak) : null;
   const pm = world.air?.current.pm25 ?? null;
+  const pollen = world.pollen ? pollenAt(world.pollen, world.now) : null;
+  const pollenValues = POLLEN_SPECIES.map((species) => ({ species, value: pollen?.concentrations[species] ?? null })).filter((x) => x.value != null).sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  const highestPollen = pollenValues[0];
   const modeled = world.air?.prov.kind === "model";
   const smokeAlert = world.alerts.alerts.some((a) => /smoke|air quality/i.test(a.event) && alertState(a, world.now) !== "ended");
   const windF = today.findings.find((f) => f.dimension === "wind");
@@ -145,7 +153,7 @@ function Tiles() {
       <View style={styles.tileRow}>
         <Tile icon="leaf" hue="green" label="Air quality" value={cat ? cat.label : "No data"} sub={aqi != null ? `AQI ${Math.round(aqi)}${modeled ? ", modeled" : ""}` : "Unknown is not good"} tone={cat ? AQI_TILE_TONE[cat.key] : "unknown"} onPress={() => go("guard")} />
         <Tile icon="sun" hue="gold" label="UV" value={uv ? uv.label : "No data"} sub={uvPeak != null ? `Peaks at ${Math.round(uvPeak)}` : "Not reported"} tone={uv ? (uvPeak != null && uvPeak >= 8 ? "caution" : undefined) : "unknown"} />
-        <Tile icon="pollen" hue="violet" label="Pollen" value="No data" sub="No source here" tone="unknown" />
+        <Tile icon="pollen" hue="violet" label="Pollen" value={highestPollen ? POLLEN_LABELS[highestPollen.species] : "No data"} sub={highestPollen ? `${highestPollen.value?.toFixed(1)} grains/m³ · modeled` : world.pollenCoverage === "out-of-coverage" ? "Outside model coverage" : "Values unavailable"} tone={highestPollen ? undefined : "unknown"} onPress={() => go("guard")} />
       </View>
       <View style={styles.tileRow}>
         <Tile
@@ -197,7 +205,7 @@ function TodayPlan() {
   const rain = today.ribbon[0]?.precipProb ?? null;
   const day = sun ? relativeDay(sun.start, world.now, place.zone) : "";
   const stats = [
-    { icon: "sun", label: "Sun window", value: sun ? `${day === "Today" ? "" : `${day} `}${fmtHourRange(sun.start, sun.end, place.zone)}` : today.sunToday?.missing ? "No data" : "None expected" },
+    { icon: "sun", label: "Sun window", value: sun ? `${day === "Today" ? "" : `${day} `}${fmtHourRange(sun.start, sun.end, place.zone)}` : !today.sunToday || today.sunToday.missing ? "No data" : "None expected" },
     { icon: "wind", label: "Wind", value: today.hero.windKmh != null ? `${fmtSpeed(today.hero.windKmh, units)}${today.hero.gustKmh != null ? `, gusts ${fmtSpeed(today.hero.gustKmh, units).split(" ")[0]}` : ""}` : "No data" },
     { icon: "drop", label: "Rain chance", value: rain != null ? `${Math.round(rain)}% this hour` : "No data" },
   ];
@@ -581,7 +589,7 @@ function WeekAhead() {
 }
 
 export default function Today({ topInset }: { topInset: number }) {
-  const { today, world, open, refresh, worldStatus, c } = useStore();
+  const { today, open, refresh, worldStatus, c } = useStore();
   return (
     <>
       <Hero topInset={topInset} />
@@ -590,17 +598,15 @@ export default function Today({ topInset }: { topInset: number }) {
         <Tiles />
         <TodayPlan />
         <QuickActions />
+        <ActivityPanel compact />
+        <PowerMonitor compact />
         {today.clockNote ? (
           <NotLiveNote>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16 }}>
               <LinkBtn icon="pin" onPress={() => open({ kind: "place" })}>
-                Places and demos
+                Choose a place
               </LinkBtn>
-              {!world.demo ? (
-                <LinkBtn icon="refresh" onPress={refresh}>
-                  Try again
-                </LinkBtn>
-              ) : null}
+              <LinkBtn icon="refresh" onPress={refresh}>Try again</LinkBtn>
             </View>
           </NotLiveNote>
         ) : null}

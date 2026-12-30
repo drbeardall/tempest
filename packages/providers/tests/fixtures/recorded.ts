@@ -1,16 +1,11 @@
-/**
- * Recorded snapshot: real provider responses captured on Dec 23, 2026 at 6:09 PM
- * PST. Used when live data cannot be fetched (offline, or a host that blocks
- * network access), and as fixtures in tests. It is never presented as live:
- * every World built from it says it is a recording and how old it is.
- */
-import type { World } from "../../core/src/model.ts";
-import { TIDE_STATIONS, normalizeTides } from "./coops.ts";
-import { normalizeAlerts } from "./nws.ts";
-import { normalizeAir, normalizeForecast, normalizeMarine } from "./openMeteo.ts";
-import { CANBY, NEWPORT } from "./places.ts";
+/** Recorded responses used only by deterministic automated tests. Never a runtime fallback. */
+import type { World } from "../../../core/src/model.ts";
+import { TIDE_STATIONS, normalizeTides } from "../../src/coops.ts";
+import { normalizeAlerts } from "../../src/nws.ts";
+import { normalizeAir, normalizeForecast, normalizeMarine } from "../../src/openMeteo.ts";
+import { CANBY, NEWPORT } from "../../src/places.ts";
 import { CANBY_AIR, CANBY_ALERTS, CANBY_FORECAST, NEWPORT_ALERTS, NEWPORT_FORECAST, NEWPORT_MARINE, SOUTH_BEACH_TIDES } from "./recorded.data.ts";
-import { waterFor } from "./waterSources.ts";
+import { waterFor } from "../../src/waterSources.ts";
 
 export const RECORDED_AT = Date.UTC(2026, 11, 24, 2, 9, 0);
 export const RECORDED_NEWPORT_AT = Date.UTC(2026, 11, 24, 2, 38, 20);

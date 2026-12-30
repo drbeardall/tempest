@@ -11,9 +11,9 @@ import type { FetchLike } from "../src/live.ts";
 import { alertsUrl, normalizeAlerts } from "../src/nws.ts";
 import { airUrl, forecastUrl, normalizeAir, normalizeForecast, normalizeMarine, ProviderError } from "../src/openMeteo.ts";
 import { CANBY, inNwsCoverage, NEWPORT } from "../src/places.ts";
-import { RECORDED_AT, recordedWorld } from "../src/recorded.ts";
-import * as REC from "../src/recorded.data.ts";
-import { SCENARIOS, scenarioWorld } from "../src/scenarios.ts";
+import { RECORDED_AT, recordedWorld } from "./fixtures/recorded.ts";
+import * as REC from "./fixtures/recorded.data.ts";
+import { SCENARIOS, scenarioWorld } from "./fixtures/scenarios.ts";
 import { ohaInSeason, oregonBeachStatus } from "../src/waterSources.ts";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`../fixtures/recorded/${name}`, import.meta.url), "utf8"));
@@ -128,7 +128,9 @@ test("Oregon beach monitoring is seasonal, and out of season the status is 'unav
   const set = oregonBeachStatus(NEWPORT, RECORDED_AT);
   assert.equal(set.records[0]?.status, "monitoring-unavailable");
   assert.equal(set.records[0]?.coverageState, "seasonal-gap");
-  assert.match(set.reason ?? "", /Nobody is testing them now/);
+  assert.match(set.reason ?? "", /have not been checked/);
+  const later = oregonBeachStatus(NEWPORT, RECORDED_AT + 24 * 3_600_000);
+  assert.equal(later.records[0]?.fetchedAt, set.records[0]?.fetchedAt, "opening the app must not refresh a manually read reference");
 });
 
 /* ───────────── recorded and demo worlds ───────────── */

@@ -31,6 +31,8 @@ import type { Tone } from "../kit.tsx";
 import { CardLibrary, useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
+import { MeasurementMethods, PulseLog } from "../MeasurementMethods.tsx";
+import { ActivityPanel } from "../Activity.tsx";
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 /** An id and a timestamp for a new log entry. Called from event handlers only. */
@@ -586,7 +588,10 @@ export default function Health() {
   return (
     <div className="vy-page">
       <CheckIn />
+      <ActivityPanel />
       <BloodPressure />
+      <PulseLog />
+      <MeasurementMethods />
       <Glucose />
       <Fluids />
       <Section title="Field cards">

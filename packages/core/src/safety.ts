@@ -128,12 +128,16 @@ function emergency(flags: RedFlagId[], ctx: TriageContext): Triage {
   const sourceIds = new Set<string>();
   let title = "Call 911 now";
 
-  if (has("self-harm")) {
-    title = "You don't have to handle this alone";
+  const physicalEmergency = flags.some((flag) => flag !== "self-harm" && RED_FLAGS.some((rule) => rule.id === flag && rule.level === "emergency"));
+  if (has("self-harm") && !physicalEmergency) {
+    const medicalFlags = flags.filter((flag) => RED_FLAGS.some((rule) => rule.id === flag && rule.level === "urgent"));
+    const medical = medicalFlags.length ? urgent(medicalFlags) : null;
+    title = medical?.title ?? "You don't have to handle this alone";
+    actions.push(...(medical?.actions ?? []));
     actions.push("Call or text 988 to reach the Suicide & Crisis Lifeline, any time.");
     actions.push("If you are in immediate danger, call 911.");
     actions.push("If someone is with you or nearby, tell them how you're feeling.");
-    return { level: "emergency", title, actions, contacts: [CALL_988, CALL_911], considerations: [], asks: [], notes: ["In the United States. Elsewhere, call your local emergency number."], sourceIds: ["S54"], ruleId: "R-REDFLAG-1" };
+    return { level: "emergency", title, actions, contacts: medical ? [...medical.contacts, CALL_988] : [CALL_988, CALL_911], considerations: [], asks: [], notes: [...(medical?.notes ?? []), "In the United States. Elsewhere, call your local emergency number."], sourceIds: [...new Set([...(medical?.sourceIds ?? []), "S54"])], ruleId: "R-REDFLAG-1" };
   }
 
   actions.push("Call 911, or have someone call while you stay with the person.");
@@ -170,6 +174,11 @@ function emergency(flags: RedFlagId[], ctx: TriageContext): Triage {
     actions.push("Stop all activity. Use a prescribed rescue inhaler if there is one. Get out of smoke if you can do so quickly.");
     sourceIds.add("S55");
   }
+  if (has("self-harm")) {
+    actions.push("Tell the emergency responder about thoughts of self-harm too. Once immediate medical help is arranged, 988 can provide additional crisis support.");
+    contacts.push(CALL_988);
+    sourceIds.add("S54");
+  }
   const notes = ["If you can't reach 911, use any emergency SOS feature on your phone or send someone for help.", "This guidance does not wait for more questions."];
   return { level: "emergency", title, actions: [...new Set(actions)], contacts, considerations: [], asks: [], notes, sourceIds: [...sourceIds], ruleId: "R-REDFLAG-1" };
 }
@@ -184,6 +193,7 @@ function urgent(flags: RedFlagId[]): Triage {
     sourceIds.push("S21");
   }
   if (flags.includes("overdrinking")) {
+    actions.push("If there is confusion, a seizure, collapse, or trouble breathing, call 911 now.");
     actions.push("Don't drink more water.");
     actions.push("Get medical help now. Feeling worse after drinking a lot can be a sign that your body's salt level has dropped.");
     sourceIds.push("S07");
@@ -230,7 +240,7 @@ export function triage(symptoms: SymptomId[], flags: RedFlagId[], ctx: TriageCon
     actions.push("Your last glucose reading is low. Treat that first, the way your care plan says. Water does not treat low blood sugar.");
   } else if (ctx.prefs.hasGlucosePlan && (has("dizziness") || has("lightheaded") || has("irritable") || has("heavy-sweating") || has("fatigue") || has("headache"))) {
     level = "caution";
-    actions.push("Check your glucose now. These symptoms overlap with low blood sugar, and a reading settles it.");
+    actions.push("Check your glucose now and follow your care plan. A reading can help identify low blood sugar, but it does not rule out other causes of these symptoms.");
     asks.push("A current glucose reading");
     considerations.push({ title: "Low blood sugar", text: "Shakiness, sweating, dizziness, irritability and hunger may be associated with low blood sugar. Some people get no warning symptoms at all.", sourceIds: ["S16"] });
   }
@@ -257,7 +267,7 @@ export function triage(symptoms: SymptomId[], flags: RedFlagId[], ctx: TriageCon
   if (has("balance")) {
     level = level === "info" ? "caution" : level;
     actions.push("Stay off ladders, ledges, bikes and the driver's seat until it's gone.");
-    actions.push("If balance trouble came on suddenly, treat it as an emergency: go back and tick that box.");
+    actions.push("If balance trouble came on suddenly, call 911 or your local emergency number now. Do not drive yourself or wait to complete this form.");
     considerations.push({ title: "Sudden balance loss is a stroke sign", text: "Sudden trouble walking, dizziness, or loss of balance or coordination is one of the CDC's listed signs of stroke.", sourceIds: ["S46"] });
   }
   if (has("dark-urine") || has("thirst") || has("less-urine")) {

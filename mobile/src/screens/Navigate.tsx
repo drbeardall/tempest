@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
-import { Image, Share, StyleSheet, View } from "react-native";
+import { AppState, Image, Linking, Share, StyleSheet, TextInput, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import {
   BEARING_CAVEAT,
@@ -12,7 +12,6 @@ import {
   MESSAGE_STATUS_TEXT,
   NO_TRAIN_DETECTION,
   SAVED_PLACES,
-  batteryAdvice,
   compassPoint,
   fmtClock,
   fmtCoord,
@@ -25,20 +24,19 @@ import {
 } from "../core";
 import type { CoordFormat, HeadingSample } from "../core";
 import { Icon } from "../art";
-import { Btn, Bullets, Callout, Chips, Details, Figure, KeyValue, LinkBtn, Note, Section, Sources, T, Toggle, Wrap } from "../kit";
+import { Btn, Bullets, Callout, Chips, Details, Figure, KeyValue, LinkBtn, Note, Section, Sources, T, Wrap } from "../kit";
 import { useDiagram } from "../sheets";
 import { SCENES } from "../scenes";
 import { useStore } from "../store";
 import { FONT } from "../theme";
+import { nativeCalibrationLabel, nativeHeadingSample } from "../heading-reading";
+import { PowerMonitor } from "../power";
 
 const FORMATS: { value: CoordFormat; label: string }[] = [
   { value: "dd", label: "Decimal" },
   { value: "dmm", label: "Degrees, minutes" },
   { value: "dms", label: "Deg, min, sec" },
 ];
-
-/** The compass library reports a calibration level; this maps it to an error estimate in degrees. */
-const LEVEL_TO_DEGREES = [-1, 45, 30, 15];
 
 /** The compass: a gold instrument drawn to sit over the owner's ridge-and-river view, as on the design boards. Its colours do not change with the theme because the picture behind it does not. */
 function Dial({ heading, needle }: { heading: number | null; needle: boolean }) {
@@ -78,10 +76,23 @@ function Compass() {
   const [clock, setClock] = useState(() => Date.now());
   const [state, setState] = useState<"idle" | "starting" | "on" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const sub = useRef<Location.LocationSubscription | null>(null);
+  const [calibration, setCalibration] = useState<number | null>(null);
+  const sensor = useRef<{ session: number; subscription: Location.LocationSubscription | null }>({ session: 0, subscription: null });
   const last = useRef(0);
 
-  useEffect(() => () => sub.current?.remove(), []);
+  useEffect(() => {
+    const activeSensor = sensor.current;
+    const app = AppState.addEventListener("change", (next) => {
+      if (next !== "active") {
+        activeSensor.session++;
+        activeSensor.subscription?.remove();
+        activeSensor.subscription = null;
+        setSample(null);
+        setState("idle");
+      }
+    });
+    return () => { activeSensor.session++; activeSensor.subscription?.remove(); app.remove(); };
+  }, []);
   useEffect(() => {
     if (state !== "on") return;
     const id = setInterval(() => setClock(Date.now()), 1000);
@@ -89,25 +100,44 @@ function Compass() {
   }, [state]);
 
   const start = async () => {
+    const current = ++sensor.current.session;
+    sensor.current.subscription?.remove();
     setState("starting");
     setError(null);
+    setSample(null);
+    setCalibration(null);
+    last.current = 0;
     try {
-      sub.current = await Location.watchHeadingAsync((h) => {
+      const next = await Location.watchHeadingAsync((h) => {
+        if (sensor.current.session !== current) return;
         const now = Date.now();
         if (now - last.current < 100) return;
         last.current = now;
-        const level = Math.max(0, Math.min(3, Math.round(h.accuracy)));
-        setSample({ heading: h.magHeading, accuracy: LEVEL_TO_DEGREES[level] ?? -1, reference: "magnetic", at: now });
+        setClock(now);
+        setCalibration(h.accuracy);
+        setSample(nativeHeadingSample(h, now));
+      }, () => {
+        if (sensor.current.session !== current) return;
+        sensor.current.session++;
+        sensor.current.subscription?.remove();
+        sensor.current.subscription = null;
+        setSample(null);
+        setError("This device could not keep providing a calibrated compass reading.");
+        setState("error");
       });
+      if (sensor.current.session !== current) { next.remove(); return; }
+      sensor.current.subscription = next;
       setState("on");
     } catch {
+      if (sensor.current.session !== current) return;
       setError("This device did not provide a compass heading.");
       setState("error");
     }
   };
   const stop = () => {
-    sub.current?.remove();
-    sub.current = null;
+    sensor.current.session++;
+    sensor.current.subscription?.remove();
+    sensor.current.subscription = null;
     setState("idle");
     setSample(null);
   };
@@ -125,6 +155,8 @@ function Compass() {
       </View>
       <T v="strong">{view.text}</T>
       <T v="lead">{view.detail}</T>
+      {calibration != null && state === "on" ? <T v="small">{nativeCalibrationLabel(calibration)} reported by the phone. This is a calibration class, not a measured ± degree error.</T> : null}
+      {calibration === 1 && state === "on" ? <Note>Low calibration: move away from magnets, vehicles and metal. Do not use this for a fine bearing.</Note> : null}
       {state === "on" ? (
         <Btn icon="stop" onPress={stop}>
           Stop the compass
@@ -135,7 +167,7 @@ function Compass() {
         </Btn>
       )}
       {error ? <Note>{error}</Note> : null}
-      <T v="hint">A phone compass points to magnetic north and drifts near cars, steel, power lines and magnets in cases. Check it against a real landmark before you trust it.</T>
+      <T v="hint">The readout identifies true or magnetic north as supplied by the phone. Sensors drift near cars, steel, power lines and magnets in cases. The compass stops when the app leaves the foreground; tap to start it again.</T>
       <Sources ids={["S22"]} />
     </Section>
   );
@@ -319,20 +351,27 @@ function CheckIn() {
   );
 }
 
-function Battery() {
-  const { saved, setPrefs, patch } = useStore();
-  const advice = batteryAdvice({ usesCgm: saved.prefs.usesCgm, usesHearingDevice: saved.usesHearingDevice, levelPct: null });
+function MapHandoff() {
+  const { fix, world, c, scale } = useStore();
+  const [destination, setDestination] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"walking" | "driving" | "bicycling">("walking");
+  const goodFix = fix && positionSummary(fix, world.now).reliable ? fix : null;
+  const openMap = async () => {
+    setError(null);
+    if (!destination.trim()) return;
+    const origin = goodFix ? `&origin=${goodFix.lat},${goodFix.lon}` : "";
+    try { await Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination.trim())}&travelmode=${mode}${origin}`); }
+    catch { setError("The maps app could not be opened. Enter the destination directly in your preferred map app."); }
+  };
   return (
-    <Section title="Make the battery last">
-      {advice.conflict ? (
-        <Callout tone="caution" icon="alert" title="Don't trade a medical alert for battery">
-          <T v="small">{advice.conflict}</T>
-        </Callout>
-      ) : null}
-      <Bullets items={advice.steps} ordered />
-      <Toggle label="I use a glucose sensor app on this phone" value={saved.prefs.usesCgm} onChange={(usesCgm) => setPrefs({ usesCgm })} />
-      <Toggle label="I use hearing devices connected to this phone" value={saved.usesHearingDevice} onChange={(usesHearingDevice) => patch({ usesHearingDevice })} />
-      <Sources ids={["S24"]} />
+    <Section title="Open directions" lead="Choose a destination for your maps provider to route.">
+      <TextInput value={destination} onChangeText={setDestination} placeholder="Address, trailhead or place" placeholderTextColor={c.ink3} accessibilityLabel="Destination for directions" maxLength={200} returnKeyType="go" onSubmitEditing={() => void openMap()} style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line2, backgroundColor: c.surface, color: c.ink, fontSize: 16 * scale, fontFamily: FONT.ui }} />
+      <Chips label="Travel mode" wrap value={mode} options={[{ value: "walking", label: "Walk" }, { value: "driving", label: "Drive" }, { value: "bicycling", label: "Cycle" }]} onChange={setMode} />
+      <T v="small">{goodFix ? "A recent position fix will be passed as the starting point." : "No recent accurate fix: your map app will choose or ask for the starting point."} Destination and any starting coordinates are sent to Google Maps only when you open directions.</T>
+      <Btn icon="map" kind="primary" disabled={!destination.trim()} onPress={() => void openMap()}>Open in Google Maps</Btn>
+      {error ? <Note>{error}</Note> : null}
+      <T v="hint">Turn-by-turn directions, traffic and downloaded maps are provided by the map app. Veyentra has not downloaded route tiles or checked trail passability.</T>
     </Section>
   );
 }
@@ -342,11 +381,12 @@ export default function Navigate() {
   return (
     <View style={{ paddingHorizontal: 16, paddingBottom: 36, gap: 14 }}>
       <Lost />
+      <MapHandoff />
       <Position />
       <Compass />
       <Bearing />
       <CheckIn />
-      <Battery />
+      <PowerMonitor />
       <Section title="At a railroad crossing">
         <Bullets items={CROSSING_PROMPT} ordered />
         <Note>{NO_TRAIN_DETECTION}</Note>

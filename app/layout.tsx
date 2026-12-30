@@ -18,9 +18,6 @@ export const metadata: Metadata = {
   title: `${BRAND.displayName}: ${BRAND.tagline}`,
   description: BRAND.shortDescription,
   applicationName: BRAND.displayName,
-  other: {
-    "codex-preview": "development",
-  },
   icons: {
     icon: "/veyentra-icon.png",
     shortcut: "/veyentra-icon.png",

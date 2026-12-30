@@ -10,14 +10,16 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.drbeardall.tempest",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Veyentra reads your position only when you tap a button that asks for it: to show the forecast for where you are, to give coordinates you can read to a dispatcher, and to run the compass. It never tracks you in the background."
+        "NSLocationWhenInUseUsageDescription": "Veyentra uses your position when you request local weather, coordinates, navigation or a GPS-distance session. GPS distance updates only while the app is open and you have started the session. It never tracks your position in the background.",
+        "NSMotionUsageDescription": "Veyentra counts sensor-reported steps only when you start a foreground activity session. It does not read your all-day health history."
       }
     },
     "android": {
       "package": "com.drbeardall.tempest",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "ACTIVITY_RECOGNITION"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#06131D"
@@ -27,10 +29,16 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Veyentra reads your position only when you tap a button that asks for it. It never tracks you in the background."
+          "locationWhenInUsePermission": "Veyentra uses your position when you request local weather, coordinates, navigation or a GPS-distance session. GPS distance updates only while the app is open and you have started the session. It never tracks your position in the background."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Veyentra counts sensor-reported steps only when you start a foreground activity session. It does not read your all-day health history."
+        }
+      ]
     ],
     "backgroundColor": "#06131D",
     "experiments": {

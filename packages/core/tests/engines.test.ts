@@ -13,7 +13,8 @@ import { HOUR } from "../src/time.ts";
 import { kmToMi, round } from "../src/units.ts";
 import { bestWindows, hourComfort, sunOutlook } from "../src/windows.ts";
 import { hoursFrom } from "../src/wx.ts";
-import { CANBY, recordedWorld, RECORDED_AT, scenarioWorld } from "../../providers/src/index.ts";
+import { CANBY } from "../../providers/src/index.ts";
+import { recordedWorld, RECORDED_AT, scenarioWorld } from "../../providers/tests/fixtures/index.ts";
 
 const hp = (over: Partial<HourPoint>): HourPoint => ({ t: Date.UTC(2027, 6, 14, 19), tempC: 18, apparentC: 18, humidity: 50, precipProb: 0, precipMm: 0, code: 1, cloud: 10, windKmh: 8, gustKmh: 12, uv: 5, ...over });
 const ctx = (over: Partial<OutingContext> = {}): OutingContext => ({ activity: "walk", intensity: "easy", setting: "urban", place: CANBY, prefs: DEFAULT_PREFS, ...over });

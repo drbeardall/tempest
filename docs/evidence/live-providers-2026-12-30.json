@@ -1,0 +1,319 @@
+{
+  "schema": "veyentra.live-provider-verification.v1",
+  "startedAt": "2026-12-30T08:50:19.294Z",
+  "completedAt": "2026-12-30T08:50:24.862Z",
+  "scope": "Read-only real HTTP verification for named public places, not a user location. These responses are evidence only and are never loaded by the app.",
+  "limitations": [
+    "An HTTP success at this time is not an availability guarantee or proof of conditions at an exact route.",
+    "Weather, air, pollen and marine values are model products; timestamps represent valid time rather than sensor measurement time.",
+    "Pollen is unavailable for Canby because the connected regional pollen product covers Europe. US historical records are not used as current pollen.",
+    "This smoke check exercises Node requests; browser CORS, native permissions and provider quotas remain separate concerns."
+  ],
+  "results": [
+    {
+      "publicPlace": {
+        "name": "Canby",
+        "region": "Oregon",
+        "zone": "America/Los_Angeles"
+      },
+      "checkedAt": "2026-12-30T08:50:24.530Z",
+      "requests": [
+        {
+          "host": "air-quality-api.open-meteo.com",
+          "path": "/v1/air-quality",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.308Z",
+          "completedAt": "2026-12-30T08:50:23.529Z"
+        },
+        {
+          "host": "api.weather.gov",
+          "path": "/alerts/active",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.309Z",
+          "completedAt": "2026-12-30T08:50:24.034Z"
+        },
+        {
+          "host": "api.open-meteo.com",
+          "path": "/v1/forecast",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.296Z",
+          "completedAt": "2026-12-30T08:50:24.528Z"
+        }
+      ],
+      "sourceManifest": [
+        {
+          "channel": "weather",
+          "sourceId": "open-meteo",
+          "coverage": "available",
+          "retrievedAt": 1798620624529,
+          "validAt": 1798620300000,
+          "issuedAt": null,
+          "validUntil": 1799222400000,
+          "freshness": "fresh",
+          "sourceKind": "forecast",
+          "sourceUrl": "https://open-meteo.com/en/docs",
+          "lastAttemptAt": 1798620619294,
+          "lastSuccessfulAt": 1798620624530,
+          "lastError": null
+        },
+        {
+          "channel": "air",
+          "sourceId": "open-meteo-air",
+          "coverage": "available",
+          "retrievedAt": 1798620623530,
+          "validAt": 1798617600000,
+          "issuedAt": null,
+          "validUntil": 1798963200000,
+          "freshness": "fresh",
+          "sourceKind": "model",
+          "sourceUrl": "https://open-meteo.com/en/docs/air-quality-api",
+          "lastAttemptAt": 1798620619294,
+          "lastSuccessfulAt": 1798620623530,
+          "lastError": null
+        },
+        {
+          "channel": "pollen",
+          "sourceId": "open-meteo-pollen",
+          "coverage": "out-of-coverage",
+          "retrievedAt": null,
+          "validAt": null,
+          "issuedAt": null,
+          "validUntil": null,
+          "freshness": "unavailable",
+          "sourceKind": null,
+          "sourceUrl": "https://open-meteo.com/en/docs/air-quality-api",
+          "lastAttemptAt": 1798620619294,
+          "lastSuccessfulAt": 1798620619309,
+          "lastError": null
+        },
+        {
+          "channel": "alerts",
+          "sourceId": "nws",
+          "coverage": "available",
+          "retrievedAt": 1798620624035,
+          "validAt": null,
+          "issuedAt": 1798620617000,
+          "validUntil": null,
+          "freshness": "fresh",
+          "sourceKind": "official-notice",
+          "sourceUrl": "https://www.weather.gov/documentation/services-web-api",
+          "lastAttemptAt": 1798620619294,
+          "lastSuccessfulAt": 1798620624035,
+          "lastError": null
+        }
+      ],
+      "normalized": {
+        "weather": {
+          "current": {
+            "t": 1798620300000,
+            "tempC": 5.4,
+            "apparentC": 2.5,
+            "humidity": 89,
+            "precipProb": 5,
+            "precipMm": 0,
+            "code": 0,
+            "cloud": 4,
+            "windKmh": 9.4,
+            "gustKmh": 20.5,
+            "uv": 0,
+            "pressureHpa": 993.7,
+            "windDir": 164,
+            "isDay": false
+          },
+          "hours": 168,
+          "days": 7
+        },
+        "air": {
+          "current": {
+            "t": 1798617600000,
+            "usAqi": 28,
+            "pm25": 3.3,
+            "pm10": 3.6,
+            "ozone": 48
+          },
+          "hours": 96
+        },
+        "pollen": null,
+        "pollenCoverage": "out-of-coverage",
+        "pollenReason": "The connected CAMS pollen model covers the European region, not this location. Current local pollen is unavailable here, not low. US station reports require separate authorized access; historical CDC data are not today's counts.",
+        "alerts": {
+          "coverage": "available",
+          "count": 0,
+          "events": []
+        },
+        "marine": null,
+        "tides": null
+      },
+      "checks": {
+        "noRuntimeFixtures": true,
+        "finiteMetadata": true,
+        "eligibleSourcesCurrent": true
+      },
+      "errors": []
+    },
+    {
+      "publicPlace": {
+        "name": "Paris",
+        "region": "France",
+        "zone": "Europe/Paris"
+      },
+      "checkedAt": "2026-12-30T08:50:23.526Z",
+      "requests": [
+        {
+          "host": "air-quality-api.open-meteo.com",
+          "path": "/v1/air-quality",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.310Z",
+          "completedAt": "2026-12-30T08:50:23.522Z"
+        }
+      ],
+      "sourceManifest": [
+        {
+          "channel": "pollen",
+          "sourceId": "open-meteo-pollen",
+          "coverage": "available",
+          "retrievedAt": 1798620623525,
+          "validAt": 1798617600000,
+          "issuedAt": null,
+          "validUntil": 1798930800000,
+          "freshness": "fresh",
+          "sourceKind": "model",
+          "sourceUrl": "https://open-meteo.com/en/docs/air-quality-api",
+          "lastAttemptAt": 1798620619310,
+          "lastSuccessfulAt": 1798620623526,
+          "lastError": null
+        }
+      ],
+      "normalized": {
+        "weather": null,
+        "air": null,
+        "pollen": {
+          "model": "CAMS European pollen forecast",
+          "unit": "grains/m³",
+          "current": {
+            "t": 1798617600000,
+            "concentrations": {
+              "alder": 0,
+              "birch": 0,
+              "grass": 0,
+              "mugwort": 0,
+              "olive": 0,
+              "ragweed": 0
+            }
+          },
+          "hours": 96,
+          "reason": "Species-specific regional model concentrations. Experimental forecast, not a local station count or a diagnosis."
+        },
+        "pollenCoverage": "available",
+        "pollenReason": "Species-specific regional model concentrations. Experimental forecast, not a local station count or a diagnosis.",
+        "alerts": null,
+        "marine": null,
+        "tides": null
+      },
+      "checks": {
+        "noRuntimeFixtures": true,
+        "finiteMetadata": true,
+        "eligibleSourcesCurrent": true
+      },
+      "errors": []
+    },
+    {
+      "publicPlace": {
+        "name": "Newport",
+        "region": "Oregon coast",
+        "zone": "America/Los_Angeles"
+      },
+      "checkedAt": "2026-12-30T08:50:24.861Z",
+      "requests": [
+        {
+          "host": "marine-api.open-meteo.com",
+          "path": "/v1/marine",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.329Z",
+          "completedAt": "2026-12-30T08:50:23.917Z"
+        },
+        {
+          "host": "api.tidesandcurrents.noaa.gov",
+          "path": "/api/prod/datagetter",
+          "status": 200,
+          "startedAt": "2026-12-30T08:50:19.331Z",
+          "completedAt": "2026-12-30T08:50:24.860Z"
+        }
+      ],
+      "sourceManifest": [
+        {
+          "channel": "marine",
+          "sourceId": "open-meteo-marine",
+          "coverage": "available",
+          "retrievedAt": 1798620623917,
+          "validAt": 1798620300000,
+          "issuedAt": null,
+          "validUntil": 1798876800000,
+          "freshness": "fresh",
+          "sourceKind": "model",
+          "sourceUrl": "https://open-meteo.com/en/docs/marine-weather-api",
+          "lastAttemptAt": 1798620619311,
+          "lastSuccessfulAt": 1798620623918,
+          "lastError": null
+        },
+        {
+          "channel": "tides",
+          "sourceId": "noaa-coops",
+          "coverage": "available",
+          "retrievedAt": 1798620624860,
+          "validAt": null,
+          "issuedAt": null,
+          "validUntil": 1799198040000,
+          "freshness": "fresh",
+          "sourceKind": "forecast",
+          "sourceUrl": "https://api.tidesandcurrents.noaa.gov/api/prod/",
+          "lastAttemptAt": 1798620619311,
+          "lastSuccessfulAt": 1798620624861,
+          "lastError": null
+        }
+      ],
+      "normalized": {
+        "weather": null,
+        "air": null,
+        "pollen": null,
+        "pollenCoverage": "out-of-coverage",
+        "pollenReason": "The connected CAMS pollen model covers the European region, not this location. Current local pollen is unavailable here, not low. US station reports require separate authorized access; historical CDC data are not today's counts.",
+        "alerts": null,
+        "marine": {
+          "current": {
+            "t": 1798620300000,
+            "waveHeightM": 4.36,
+            "wavePeriodS": 12.1,
+            "waveDir": 251,
+            "swellHeightM": 4.22,
+            "swellPeriodS": 10.3,
+            "swellDir": 255,
+            "seaTempC": 12.7
+          },
+          "hours": 72
+        },
+        "tides": {
+          "station": "9435380",
+          "datum": "MLLW",
+          "count": 26,
+          "first": {
+            "t": 1798636740000,
+            "heightFt": 8.584,
+            "type": "H"
+          },
+          "last": {
+            "t": 1799198040000,
+            "heightFt": -0.012,
+            "type": "L"
+          }
+        }
+      },
+      "checks": {
+        "noRuntimeFixtures": true,
+        "finiteMetadata": true,
+        "eligibleSourcesCurrent": true
+      },
+      "errors": []
+    }
+  ]
+}

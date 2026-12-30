@@ -11,16 +11,17 @@ const copyScenes = () => ({
   },
 });
 
-/** Builds the static preview into preview/dist. Unminified on purpose: the published page stays readable. */
+/** Builds the static preview into preview/dist. Production assets are minified for a smaller download. */
 export default defineConfig({
   root: __dirname,
+  publicDir: resolve(__dirname, "../public"),
   base: "./",
   plugins: [react(), copyScenes()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    minify: false,
-    cssMinify: false,
+    minify: true,
+    cssMinify: true,
     target: "es2022",
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 4000,

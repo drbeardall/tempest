@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-12-30T09:10:44.374Z",
+  "scope": "Actual unmocked browser requests for public Canby location; no user location or health data. This report is not a runtime data source.",
+  "providerResponses": [
+    {
+      "host": "api.open-meteo.com",
+      "status": 200
+    },
+    {
+      "host": "api.weather.gov",
+      "status": 200
+    },
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "status": 200
+    }
+  ],
+  "failedRequests": [
+    {
+      "host": "air-quality-api.open-meteo.com",
+      "error": "net::ERR_ABORTED"
+    },
+    {
+      "host": "api.weather.gov",
+      "error": "net::ERR_ABORTED"
+    }
+  ],
+  "pageErrors": [],
+  "hero": "Good night\n\nCanbyOregon\n\n42°\n\nClear\n\nHigh 45°\nLow 38°\n\nFeels like 36°\n·\nNow",
+  "limitations": [
+    "Automated Chromium in an isolated development environment; not physical-phone verification.",
+    "The test browser uses the environment HTTP proxy and its test-only TLS exception; application code does not disable TLS.",
+    "A successful check is a point-in-time observation, not a promise of later provider availability."
+  ]
+}

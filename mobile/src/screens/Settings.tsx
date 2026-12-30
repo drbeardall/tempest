@@ -8,16 +8,20 @@ import { NotLiveNote } from "../sheets";
 import { useStore } from "../store";
 import { FONT } from "../theme";
 import { SourceList } from "./Today";
+import { PowerMonitor } from "../power";
+import { RefreshControls } from "../refresh-controls";
 
 export default function Settings() {
   const { saved, patch, setPrefs, reset, open, c, scale, worldStatus, refresh } = useStore();
   const { settings, prefs } = saved;
   const [confirming, setConfirming] = useState(false);
-  const counts = { bp: saved.health.bp.length, glucose: saved.health.glucose.length, fluids: saved.health.fluids.length, packed: saved.plan.packed.length };
+  const counts = { bp: saved.health.bp.length, pulse: saved.health.pulse.length, glucose: saved.health.glucose.length, fluids: saved.health.fluids.length, packed: saved.plan.packed.length };
   const checked = EVIDENCE.filter((e) => e.checked).length;
   const rules = Object.entries(RULES);
   return (
     <View style={styles.page}>
+      <PowerMonitor />
+      <RefreshControls />
       <Section title="Appearance">
         <Chips
           label="Theme"
@@ -99,7 +103,7 @@ export default function Settings() {
       <Section title="Places and data sources">
         <NotLiveNote />
         <Btn icon="pin" onPress={() => open({ kind: "place" })}>
-          Places and demo scenarios
+          Choose a place
         </Btn>
         <SourceList />
         {worldStatus === "live" ? (
@@ -110,10 +114,11 @@ export default function Settings() {
         <T v="hint">Weather, air and marine data by Open-Meteo.com. Alerts: U.S. National Weather Service. Tides: NOAA CO-OPS. Beach monitoring status: Oregon Health Authority. Only documented public sources are used.</T>
       </Section>
 
-      <Section title="Your data" lead="Everything you enter stays in this app's storage on this phone. Nothing is sent to a server, and no language model is connected.">
+      <Section title="Your data" lead="Your health readings and checklist stay in this app's storage on this phone. Public weather requests use the selected location. No cloud language model is connected.">
         <KeyValue
           rows={[
             { label: "Blood pressure readings", value: String(counts.bp) },
+            { label: "Pulse readings", value: String(counts.pulse) },
             { label: "Glucose readings", value: String(counts.glucose) },
             { label: "Fluid entries", value: String(counts.fluids) },
             { label: "Packing checks", value: String(counts.packed) },

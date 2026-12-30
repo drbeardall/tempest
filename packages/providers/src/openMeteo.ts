@@ -1,6 +1,6 @@
 /**
  * Open-Meteo adapters: forecast, air quality (CAMS model) and marine (wave model).
- * Free, keyless, documented, CORS-enabled. Attribution: open-meteo.com.
+ * Keyless hosted prototype/noncommercial access; production use follows provider terms.
  *
  * Responses are untrusted input: every field is validated and coerced. Anything
  * that is not a finite number becomes `null`, never 0.
@@ -21,7 +21,7 @@ const CURRENT = "temperature_2m,relative_humidity_2m,apparent_temperature,is_day
 const DAILY = "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max,wind_gusts_10m_max";
 
 function coord(v: number): string {
-  // Four decimals (~11 m) is ample for a forecast grid and keeps precise coordinates out of URLs and logs.
+  // Four decimals (~11 m) is ample for the grid. Coordinates still go to this provider.
   return v.toFixed(4);
 }
 
@@ -143,7 +143,8 @@ export function normalizeForecast(raw: unknown, retrievedAt: number, representat
   }
 
   const prov: Provenance = {
-    sourceId: "open-meteo", sourceName: "Open-Meteo", kind: "forecast", retrievedAt, issuedAt: current.t,
+    sourceId: "open-meteo", sourceName: "Open-Meteo", kind: "forecast", retrievedAt, validAt: current.t,
+    validUntil: (hourly.at(-1)?.t ?? current.t) + 3_600_000,
     url: "https://open-meteo.com/", representativeness,
     note: "Current conditions are a model analysis for the grid cell, not a station observation.",
   };
@@ -164,7 +165,8 @@ export function normalizeAir(raw: unknown, retrievedAt: number): AirSnapshot {
     current: { t: ct * 1000, usAqi: num(c.us_aqi), pm25: num(c.pm2_5), pm10: num(c.pm10), ozone: num(c.ozone) },
     hourly: ht.map((t, i) => ({ t, usAqi: aqi[i] ?? null, pm25: pm[i] ?? null })),
     prov: {
-      sourceId: "open-meteo-air", sourceName: "Open-Meteo air quality (CAMS model)", kind: "model", retrievedAt, issuedAt: ct * 1000,
+      sourceId: "open-meteo-air", sourceName: "Open-Meteo air quality (CAMS model)", kind: "model", retrievedAt, validAt: ct * 1000,
+      validUntil: (ht.at(-1) ?? ct * 1000) + 3_600_000,
       url: "https://open-meteo.com/en/docs/air-quality-api", representativeness: "Regional model grid, tens of kilometers across. Not a nearby monitor.",
     },
   };
@@ -187,7 +189,8 @@ export function normalizeMarine(raw: unknown, retrievedAt: number): MarineSnapsh
     },
     hourly: ht.map((t, i) => ({ t, waveHeightM: wh[i] ?? null, swellPeriodS: sp[i] ?? null })),
     prov: {
-      sourceId: "open-meteo-marine", sourceName: "Open-Meteo marine (wave model)", kind: "model", retrievedAt, issuedAt: ct * 1000,
+      sourceId: "open-meteo-marine", sourceName: "Open-Meteo marine (wave model)", kind: "model", retrievedAt, validAt: ct * 1000,
+      validUntil: (ht.at(-1) ?? ct * 1000) + 3_600_000,
       url: "https://open-meteo.com/en/docs/marine-weather-api", representativeness: "Open-water model grid offshore. Not surf at the beach.",
     },
   };

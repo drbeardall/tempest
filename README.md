@@ -2,102 +2,113 @@
 
 **Know what's ahead. Go prepared.**
 
-Veyentra is a weather, health and outdoor-safety app for the web, iPhone and Android. It joins a
-forecast to the things people do with one: what to wear, when to go, how much water to carry,
-what the official alerts say, what the air and the coast are doing, how to find your way back,
-and what to do when someone is in trouble.
+Veyentra brings weather, outdoor preparation, navigation tools, local health logs and session activity tracking into the navy, teal and gold interface defined by the owner's supplied design boards. It has a shared TypeScript core, a responsive React web app and Expo apps for iPhone and Android.
 
-It began as *Tempest* and keeps that name in its identifiers (`com.drbeardall.tempest`, the
-`tempest-weather` slug and the repository), so nothing that depends on them changes.
+**This build uses live public providers. There is no demo selector, invented live reading or prerecorded fallback.** Missing access, stale information, unsupported sensors and geographic coverage gaps are visible.
 
-**Status: a working prototype. It has not been run on a physical phone, has not been tested in the
-field, and has not been reviewed by a clinician.** `docs/VEYENTRA_STATUS.md` says exactly what was
-checked and what was not.
+This is a functioning development build, not a clinically validated or field-tested safety service. Native exports compile the application; they are not signed IPA/APK installers. Read [the verification and release status](docs/VEYENTRA_STATUS.md) before treating any capability as validated on a physical phone.
 
-## What is in the repository
+## Open or implement
+
+- Existing private web address: [tempest-weather.drbeardall.chatgpt.site](https://tempest-weather.drbeardall.chatgpt.site). The status document records the published revision; source existence alone does not prove deployment.
+- [Astra 6.3 Ultra implementation prompt](docs/ASTRA_6_3_ULTRA_IMPLEMENTATION_PROMPT.md): visual contract, implementation requirements, scientific limits and acceptance criteria.
+- [Measurement methods](docs/MEASUREMENT_METHODS.md): cuffs, wearables, finger-camera PPG, facial-video rPPG and device-specific cuffless BP requirements.
+- [Native setup and verification](mobile/README.md).
+- [Provider documentation](packages/providers/README.md) and [actual live-check evidence](docs/evidence/live-providers-2026-12-30.json).
+
+## What works
+
+| Area | Implemented behavior |
+|---|---|
+| Today | Selected-place forecast, sun/comfort windows, UV, air/smoke context, clothing, umbrella, footwear and packing guidance with source status |
+| Plan | User-entered distance, climb, pace and breaks; daylight and turn-around planning; explicitly assumed water-carry range and optional refill handling; no estimate for an incomplete route |
+| Guard | NWS notices in the issuer's wording, modeled air quality, regional pollen, coastal wave/tide context, official water-quality links, field cards and contextual preparation |
+| Navigate | Actual compass where supported, permission and stale-reading handling, consent-based online map, real location fixes, destination search/coordinates and directions opened in a map app |
+| Health | Red-flag check-in, manual blood-pressure/glucose/fluid/pulse logs; pulse method/source/time; no inferred vital signs or composite wellness score |
+| Activity | Explicit walking/running session controls; supported native step sensor; filtered device-location distance in miles or kilometers; no guessed browser step total |
+| Data & Power | Actual supported battery readings, whole-device discharge observations, adjustable source intervals, manual mode, source ledger and public-data export |
+| Guide | Local, deterministic answers grounded in shared rules and available facts. No cloud model or additional AI API charge |
+
+Traffic and historical public-safety references open their official sources. No live traffic-key integration, crime-risk prediction, offline map package, remote push service, automatic health-device import or camera-vital measurement is represented as connected.
+
+## Data and refresh
+
+| Source | Balanced foreground interval | Minimum selectable/request interval |
+|---|---:|---:|
+| Weather | 15 minutes | 5 minutes |
+| Air quality | 30 minutes | 10 minutes |
+| Pollen | 60 minutes | 30 minutes |
+| Official alerts | 5 minutes | 1 minute |
+| Offshore waves | 30 minutes | 15 minutes |
+| Tide predictions | 6 hours | 1 hour |
+
+Data & Power offers Balanced, Frequent, Conserve and Manual schedules plus individual intervals. Automatic checks pause when hidden or offline. A low battery can lengthen optional intervals while keeping the selected official-alert interval. Polling frequency is an application setting, not a provider update or notification guarantee.
+
+The current connected pollen model covers a European region. It does **not** provide current Canby/US pollen. AAAAI station access and CDC historical context are identified separately. Historical data never becomes a fabricated current reading or a precise personal-risk forecast.
+
+The live-data export is a timestamped snapshot with provenance, not a database that updates after download. Private health entries and exact coordinate fields are excluded by default. Open-Meteo's no-key endpoint has noncommercial/usage terms; review provider licensing before commercial release. No paid account or API key was created.
+
+## Run locally
+
+Node.js 22.13+ is required; CI uses Node 24.
+
+```bash
+npm ci
+npm run dev
+```
+
+The same screens can be built as a static application:
+
+```bash
+npm run preview:build
+npx vite preview --config preview/vite.config.ts
+```
+
+For the native app, use [mobile/README.md](mobile/README.md). Android step sensing requires a suitable development/standalone build and permissions; Expo Go support is not assumed.
+
+## Verify
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run preview:build
+npx playwright install chromium
+npm run test:ui
+cd mobile
+npm run typecheck
+npm test
+npx expo export --platform ios --platform android --platform web
+```
+
+Browser tests use isolated provider and sensor transports. These are test-only doubles, not product modes. Live-provider verification is separate:
+
+```bash
+node --experimental-strip-types packages/providers/scripts/live-smoke.ts
+```
+
+The verification report distinguishes unit checks, production compilation, actual HTTP checks, browser interaction/accessibility, and remaining hardware/clinical release checks.
+
+## Repository layout
 
 ```text
-packages/core/       The rules: forecast reading, clothing, sun and comfort windows, route time, water to
-                     carry, air, alerts, coast, health check-in, navigation, the Guide, evidence register
-packages/providers/  Adapters for Open-Meteo, the National Weather Service and NOAA tides; a recorded
-                     snapshot; six demo scenarios
-packages/app/        What is saved, which forecast is shown, and the plan model, shared by both apps
-ui/                  The web screens (React), used by the web app and by the static preview
-app/                 The web app (vinext / Next API). `/` is Veyentra; `/classic` is the old Tempest screen
-preview/             A static build of the same screens, used for the shareable preview
-mobile/              The iOS and Android app (Expo, React Native), on the same packages
-design/reference/    The owner's four design boards, kept as reference art
-public/scenes/       The app's pictures and small illustrated pieces, cut from those boards and enlarged
-scripts/             build_reference_art.py (the pictures), gen-art.ts (drawn icons and diagrams), gen-recorded.py
-docs/                Status, sources and the original build prompts
+packages/core/       Shared domain models and rules, including activity and power
+packages/providers/ Documented live adapters, provenance, provider registry
+packages/app/       Shared saved state, independent refresh and planning
+ui/                 Responsive React interface and browser host adapters
+app/                Vinext/Next-compatible web application
+preview/            Static build of the same interface
+mobile/             Expo iPhone and Android source
+public/scenes/      Existing artwork derived from supplied design boards
+design/reference/  Original supplied visual references
+docs/              Astra prompt, measurement methods, evidence and status
 ```
 
-One set of rules drives every screen on every platform. A rule changed in `packages/core` changes
-the web app, the preview and the phone app together, and the tests cover the rules directly.
+## Privacy and safety behavior
 
-## How it treats you
-
-- **No single "safe" score.** Alerts, air, heat and cold, wind, UV, water, the coast and daylight
-  are judged one at a time and shown side by side. A good reading in one never hides a warning in another.
-- **A gap is never shown as good news.** A source that did not answer reads "No data" or "Could not
-  be checked", never "Low", "None" or "Clear". Pollen has no source here, so its tile says so.
-- **Official alerts are shown in the issuer's own words**, in full, and are never softened.
-- **Water is an amount to carry, never an amount to drink.** There are no medication, insulin,
-  supplement or fluid doses anywhere.
-- **Health readings stay on the device.** Nothing is sent to a server. The phone app connects no
-  language model at all; the web preview can re-word an answer only after you opt in, and never
-  for symptoms, readings or emergencies.
-- **Emergency help is one tap from every screen.**
-
-## Run it
-
-Requires Node.js 22.13 or later.
-
-```bash
-npm ci
-npm run dev            # the web app
-npm run preview:build  # the static preview, into preview/dist
-```
-
-```bash
-cd mobile
-npm ci
-npm run start          # then i for the iOS Simulator, a for Android, or scan the code with Expo Go
-```
-
-## Check it
-
-```bash
-npm run lint           # the whole repository, phone app included
-npm run typecheck      # packages and web screens
-npm test               # 148 rule tests, then a production build and a rendered-page test
-cd mobile && npm run typecheck && npx expo export --platform ios --platform android
-```
-
-## The pictures
-
-Every picture in the app is the owner's own concept art. `design/reference/` holds the four design
-boards; `scripts/build_reference_art.py` cuts the artwork out of them and enlarges it four times:
-the walker on the ridge, the snow-capped peak, the trail, the surf, the smoke-filled forest, the
-logo mark and the app icon, and the boards' small illustrated pieces (six glossy badges, four
-painted items, six gold line icons). Mock screens are never cropped, and none of the boards'
-invented numbers is used.
-
-The pictures are shown at full colour whatever the weather. They are art, not a camera: the words,
-icons and numbers on top carry the real conditions, and rain or snow is drawn over the picture
-when it is falling. With every picture removed, each screen still reads the same.
-
-`design/reference/README.md` is the audit: which piece came from which board, where it is used,
-what was recreated instead of cropped, which mock values were discarded, what the boards ask for
-that this build declines, and the licensing status the owner still has to confirm.
-
-## Data
-
-Forecast, air and marine data: [Open-Meteo](https://open-meteo.com/). Alerts: the U.S.
-[National Weather Service](https://www.weather.gov/documentation/services-web-api). Tides:
-[NOAA CO-OPS](https://api.tidesandcurrents.noaa.gov/api/prod/). Only documented public sources are
-used; there are no private endpoints, tokens or paid services. Location is read only when you tap a
-button that asks for it, and never in the background.
-
-The health and first-aid wording follows the public guidance listed in the app under Settings, and
-in `packages/core/src/evidence.ts`.
+- Health logs and preferences stay in device storage. Location and activity session points remain in memory unless separately saved by an explicit feature. Weather requests necessarily disclose the selected place coordinates to the provider.
+- Maps and geocoding disclose their query/location to their provider after the user requests that feature. Online maps do not imply offline downloads or a verified safe route.
+- Sensor access starts from an explicit user action. Activity tracking pauses when hidden; session totals are not all-day totals.
+- Emergency signs take priority over reassuring measurements. No medication or insulin dose is calculated. Water planning describes an amount to carry, not an amount a person must drink.
+- No phone vibration or microphone classifier is claimed to detect a train or a threat. Crossing awareness remains an explicit reminder.
+- Branding is configurable in `config/brand.ts`; stable app and storage identifiers retain the earlier Tempest identity. Veyentra remains a working name, without a claim of trademark clearance.

@@ -1,23 +1,23 @@
 "use client";
 
 /** Settings, your data, and the evidence behind every rule in the app. */
-import { createElement, useState } from "react";
+import { useState } from "react";
 import { CLINICAL_REVIEW_STATE, EVIDENCE, EVIDENCE_VERSION, RULES } from "../core.ts";
 import type { UserPrefs } from "../core.ts";
-import { Button, Callout, Chips, KeyValue, List, Section, Toggle, ToneTag } from "../kit.tsx";
-import { SourceList } from "./Today.tsx";
+import { Button, Callout, Chips, KeyValue, List, Section, Toggle } from "../kit.tsx";
+import { DataControls, PowerPanel } from "../DataPower.tsx";
 import { useStore } from "../store.tsx";
 import type { Settings } from "../store.tsx";
 import { Icon } from "../svg.tsx";
 
 export default function More() {
-  const { saved, patch, setPrefs, reset, host, open, world, worldStatus, worldErrors, refresh } = useStore();
+  const { saved, patch, setPrefs, reset, host, open } = useStore();
   const { settings, prefs } = saved;
   const [confirming, setConfirming] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "checked" | "unchecked">("all");
   const setSettings = (p: Partial<Settings>) => patch({ settings: { ...settings, ...p } });
-  const counts = { bp: saved.health.bp.length, glucose: saved.health.glucose.length, fluids: saved.health.fluids.length, packed: saved.plan.packed.length };
+  const counts = { pulse: saved.health.pulse.length, bp: saved.health.bp.length, glucose: saved.health.glucose.length, fluids: saved.health.fluids.length, packed: saved.plan.packed.length };
   const checked = EVIDENCE.filter((e) => e.checked).length;
   const shown = EVIDENCE.filter((e) => (filter === "all" ? true : filter === "checked" ? Boolean(e.checked) : !e.checked));
 
@@ -29,6 +29,8 @@ export default function More() {
 
   return (
     <div className="vy-page">
+      <PowerPanel />
+      <DataControls />
       <Section title="Appearance">
         <Chips
           label="Theme"
@@ -101,32 +103,21 @@ export default function More() {
         <Toggle label="I use a glucose sensor app on this phone" detail="Battery advice will never tell you to switch on Low Power Mode." checked={prefs.usesCgm} onChange={(usesCgm) => setPrefs({ usesCgm })} />
       </Section>
 
-      <Section title="Places and data sources" aside={<ToneTag tone={worldStatus === "live" ? "neutral" : "unknown"} icon={worldStatus === "live" ? "check" : "clock"}>{worldStatus === "live" ? "Live" : worldStatus === "demo" ? "Demo scenario" : worldStatus === "loading" ? "Loading" : "Saved forecast"}</ToneTag>}>
-        <SourceList />
-        {worldErrors.length ? <p className="vy-note">Did not answer on the last try: {worldErrors.map((e) => e.source).join(", ")}.</p> : null}
-        {world.recorded ? <p className="vy-note">{world.recorded.reason}</p> : null}
-        <div className="vy-callout-actions">
-          <Button icon="pin" onClick={() => open({ kind: "place" })}>
-            Places and demo scenarios
-          </Button>
-          {host.fetch ? (
-            <Button icon="refresh" onClick={refresh}>
-              Refresh now
-            </Button>
-          ) : null}
-        </div>
-        <p className="vy-hint">Weather, air and marine data by Open-Meteo.com. Alerts: U.S. National Weather Service. Tides: NOAA CO-OPS. Beach monitoring status: Oregon Health Authority. Only documented public sources are used.</p>
+      <Section title="Forecast place">
+        <Button icon="pin" onClick={() => open({ kind: "place" })}>Choose a place</Button>
+        <p className="vy-hint">Weather, air, marine and European pollen models: Open-Meteo and its upstream providers. Official alerts: U.S. National Weather Service. Tide predictions: NOAA CO-OPS. Access and geographic limits appear in the source registry above.</p>
       </Section>
 
       <Section title="Your data" lead="Everything you enter stays in this browser on this device. There is no account and no server copy.">
         <KeyValue
           rows={[
+            { label: "Pulse readings", value: String(counts.pulse) },
             { label: "Blood pressure readings", value: String(counts.bp) },
             { label: "Glucose readings", value: String(counts.glucose) },
             { label: "Fluid entries", value: String(counts.fluids) },
             { label: "Packing checks", value: String(counts.packed) },
             { label: "Sent to a language model", value: host.ask ? (saved.aiConsent ? `Only an answer you ask to have re-worded, with its facts. Never your health log or location.` : "Nothing. You haven't allowed it.") : "Nothing. No model is connected in this build." },
-            { label: "Sent to weather sources", value: "The coordinates of the place shown, rounded to about 10 meters. Nothing about you." },
+            { label: "Sent to weather sources", value: "The selected place coordinates. Location is personal information; your health log is not included." },
           ]}
         />
         {host.ask && saved.aiConsent ? <Toggle label={`Allow re-wording by ${host.askLabel}`} checked={saved.aiConsent} onChange={(aiConsent) => patch({ aiConsent })} /> : null}
@@ -205,23 +196,13 @@ export default function More() {
         <List
           items={[
             "Veyentra is a working name, pending trademark clearance.",
-            "The pictures are original vector art drawn by the app from the forecast: the sun and moon sit where they really are for the place and hour.",
+            "The scenery follows your supplied Veyentra design boards. Decorative pictures are not live cameras; forecast values and source dates come from the connected providers.",
             "There is no overall wellness score, no \"safe\" badge and no crime or threat rating. Each of those would reassure without evidence.",
-            "Not in this build: maps and routing, push notifications, wearable or sensor connections, pollen, rip-current forecasts and heat-stress (WBGT) data. Each shows as not connected, never as a good reading.",
+            "Available: live public feeds, regional pollen, consent-based online maps, directions opened in a map app, supported compass and battery sensors, and local health logs. Automatic health-device imports, remote push alerts, offline map packages, current US pollen and real-time crime prediction are not connected.",
             "It has been checked in a desktop browser at phone, tablet and desktop sizes. It has not been tested on a physical phone, outdoors, or by a clinician.",
           ]}
         />
-        {host.kind === "web" ? (
-          <a className="vy-link" href="/classic">
-            <Icon name="external" size={14} />
-            Open the earlier Tempest view
-          </a>
-        ) : (
-          <>
-            <p className="vy-hint">This is a preview hosted inside Claude. Your entries live in this browser&apos;s storage and can be cleared with it; the phone app keeps them in on-device storage.</p>
-            {createElement("claude-share")}
-          </>
-        )}
+        <p className="vy-hint">Veyentra runs independently of a laptop after deployment. Browser checks pause when hidden; remote push delivery and background monitoring are not configured in this build.</p>
       </Section>
     </div>
   );

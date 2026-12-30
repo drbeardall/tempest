@@ -38,6 +38,7 @@ import { AlertBody, CardLibrary, NotLiveNote, useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Figure } from "../kit.tsx";
 import { Icon } from "../svg.tsx";
+import { PollenPanel } from "../DataPower.tsx";
 
 const AQI_TONE: Record<AqiCategory["tone"], Tone> = { ok: "neutral", notice: "notice", caution: "caution", warning: "danger", danger: "danger" };
 
@@ -95,7 +96,7 @@ function Air() {
       {air && aqi != null && cat ? (
         <>
           <div className="vy-figure-num">
-            <span>US AQI now{air.prov.kind === "model" ? ", modeled" : air.prov.kind === "demo" ? ", demo" : ""}</span>
+            <span>US AQI now{air.prov.kind === "model" ? ", modeled" : ""}</span>
             <strong>{Math.round(aqi)}</strong>
             <small>
               <ToneTag tone={AQI_TONE[cat.tone]}>{cat.label}</ToneTag>
@@ -107,7 +108,7 @@ function Air() {
             rows={[
               { label: "Fine particles", value: air.current.pm25 != null ? `PM2.5 ${air.current.pm25} µg/m³` : "Not reported" },
               ...(peak && peak.v > aqi + 10 ? [{ label: "Peak ahead", value: `AQI ${Math.round(peak.v)} (${aqiCategory(peak.v).label}), ${relativeDay(peak.t, world.now, place.zone).toLowerCase()} around ${fmtClock(peak.t, place.zone)}` }] : []),
-              { label: "What this is", value: air.prov.kind === "model" ? "A model estimate for the area. It is not a reading from a monitor near you, and it can miss local smoke." : air.prov.kind === "demo" ? "Invented for the demo scenario." : "Reported by the source." },
+              { label: "What this is", value: air.prov.kind === "model" ? "A model estimate for the area. It is not a reading from a monitor near you, and it can miss local smoke." : "Reported by the source." },
             ]}
           />
           {points.filter((p) => p.v != null).length > 3 ? <LineChart points={points} zone={place.zone} now={world.now} label="US AQI, next 48 hours" unit="AQI" format={(v) => String(Math.round(v))} yMin={0} refs={peak && peak.v > 80 ? [{ v: 100, label: "Above 100: unhealthy for sensitive groups" }] : []} /> : null}
@@ -218,7 +219,7 @@ function Water() {
                 <h3>{card.headline}</h3>
               </header>
               <div className="vy-watercard-tags">
-                {card.demo ? <ToneTag tone="unknown" icon="info">Demo record, invented</ToneTag> : null}
+
                 {card.unverified ? <ToneTag tone="unknown" icon="user">Your own report, not verified</ToneTag> : null}
               </div>
               <KeyValue rows={card.rows} />
@@ -278,6 +279,18 @@ function Home() {
   );
 }
 
+function LocalAwareness() {
+  const { place } = useStore();
+  return <Section title="Traffic & situational awareness" lead={`Check the sources that apply to ${place.name} and to the whole journey.`}>
+    <div className="vy-awareness-grid">
+      <article className="vy-panel"><header><h3><Icon name="car" size={22} /> Traffic & closures</h3><ToneTag tone="unknown">Official link</ToneTag></header><p>Use the road authority for current incidents and closures. The TripCheck data API requires an access key; this build does not report live congestion or delay estimates.</p><a className="vy-link" href="https://www.tripcheck.com/" target="_blank" rel="noreferrer">Open Oregon TripCheck</a></article>
+      <article className="vy-panel"><header><h3><Icon name="shield" size={22} /> Public safety context</h3><ToneTag tone="unknown">Historical</ToneTag></header><p>Portland’s reported-crime dashboard describes recorded incidents within Portland. Reporting delays, geography and missing reports prevent a reliable personal-danger prediction for your route.</p><a className="vy-link" href="https://www.portland.gov/police/open-data/reported-crime-data" target="_blank" rel="noreferrer">Open Portland historical reports</a></article>
+    </div>
+    <Callout tone="notice" icon="headphones" title="Keep your attention available"><p>Pause audio before crossing roads or railways. Veyentra does not detect trains, vehicles or threats from microphone recordings or phone vibrations. Reflective gear, a light and visibility help; confirm that drivers have seen you.</p></Callout>
+    <p className="vy-hint">These links open external sources. No live crime feed, incident routing score or emergency monitoring service is connected. Source coverage is listed in Data & Power.</p>
+  </Section>;
+}
+
 export default function Guard() {
   return (
     <div className="vy-page">
@@ -285,6 +298,8 @@ export default function Guard() {
       <Alerts />
       <Coast />
       <Air />
+      <PollenPanel />
+      <LocalAwareness />
       <Water />
       <Home />
       <Section title="Field cards" lead="Short cards for the moments when reading is hard. Signs first, then what to do.">

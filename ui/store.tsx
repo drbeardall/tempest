@@ -9,9 +9,11 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { DEFAULT_SAVED, STORAGE_KEY, displayWorld, isBlackout, isSaved, latestOnly, loadWorld, nearestStation, placeFromCoords, resolvePlace, reviveSaved, todayModel, worldKey } from "./core.ts";
-import type { Finding, GearItem, HealthLog, LiveWorld, OfficialAlert, PlaceRef, PlanState, PositionFix, Saved, ScenarioId, TodayModel, UserPrefs, World, WorldStatus } from "./core.ts";
+import { DEFAULT_SAVED, STORAGE_KEY, displayWorld, isSaved, latestOnly, loadWorld, nearestStation, normalizeRefreshSettings, planRefresh, placeFromCoords, resolvePlace, reviveSaved, todayModel, worldKey } from "./core.ts";
+import type { Finding, GearItem, HealthLog, LiveWorld, LiveSource, OfficialAlert, PlaceRef, PlanState, PositionFix, RefreshPlan, Saved, TodayModel, UserPrefs, World, WorldStatus } from "./core.ts";
 import type { Host } from "./host.ts";
+import { usePowerMonitor } from "./usePower.ts";
+import { useActivityTracker } from "./useActivity.ts";
 
 export type { HealthLog, PlanState, Saved, Settings, WorldStatus } from "./core.ts";
 
@@ -37,7 +39,7 @@ interface Session {
 type Action = { type: "patch"; patch: Partial<Saved> } | { type: "replace"; saved: Saved };
 
 function reducer(state: Saved, action: Action): Saved {
-  return action.type === "replace" ? action.saved : { ...state, ...action.patch };
+  return action.type === "replace" ? action.saved : { ...state, ...action.patch, scenario: null, aiConsent: false };
 }
 
 export interface Store {
@@ -52,6 +54,13 @@ export interface Store {
   worldStatus: WorldStatus;
   worldErrors: { source: string; message: string }[];
   refresh: () => void;
+  refreshBusy: boolean;
+  refreshMessage: string | null;
+  refreshPlan: RefreshPlan;
+  sourceAttempts: Partial<Record<LiveSource, number>>;
+  online: boolean;
+  power: ReturnType<typeof usePowerMonitor>;
+  activity: ReturnType<typeof useActivityTracker>;
   place: PlaceRef;
   today: TodayModel;
   /** The hour shown: "now" unless the user scrubbed the ribbon. */
@@ -95,8 +104,6 @@ function readOverrides(): { saved: Partial<Saved>; atHours: number | null; sheet
   const q = new URLSearchParams(window.location.search);
   const place = q.get("place");
   if (place === "canby" || place === "newport") out.saved.placeId = place;
-  const demo = q.get("demo");
-  if (demo) out.saved.scenario = demo as ScenarioId;
   if (q.get("sheet") === "help") out.sheet = { kind: "help" };
   if (q.get("sheet") === "place") out.sheet = { kind: "place" };
   const at = q.get("at");
@@ -176,47 +183,87 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
     const id = window.setInterval(() => setTick(Date.now()), 30_000);
     return () => window.clearInterval(id);
   }, []);
+  const power = usePowerMonitor(host, tick);
+  const activity = useActivityTracker(host);
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
+  useEffect(() => {
+    const network = () => { setTick(Date.now()); setOnline(navigator.onLine); };
+    const visibility = () => { setTick(Date.now()); setVisible(document.visibilityState !== "hidden"); };
+    window.addEventListener("online", network);
+    window.addEventListener("offline", network);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { window.removeEventListener("online", network); window.removeEventListener("offline", network); document.removeEventListener("visibilitychange", visibility); };
+  }, []);
 
   /* world */
-  const savedPlace = useMemo(() => resolvePlace(saved), [saved]);
-  const key = worldKey(saved.scenario, savedPlace);
+  const savedPlace = useMemo(() => resolvePlace({ ...DEFAULT_SAVED, placeId: saved.placeId, here: saved.here }), [saved.placeId, saved.here]);
+  const key = worldKey(null, savedPlace);
   const [live, setLive] = useState<LiveWorld | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const guard = useRef(latestOnly());
-  const [refreshCount, setRefreshCount] = useState(0);
-  const refresh = useCallback(() => setRefreshCount((n) => n + 1), []);
+  const [sourceAttempts, setSourceAttempts] = useState<Partial<Record<LiveSource, number>>>({});
+  const [refreshBusy, setRefreshBusy] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
+  const requestRef = useRef<((manual: boolean) => void) | null>(null);
+  const dynamicRef = useRef({ refresh: saved.refresh, power: power.sample, online, visible });
+  useEffect(() => { dynamicRef.current = { refresh: saved.refresh, power: power.sample, online, visible }; requestRef.current?.(false); }, [saved.refresh, power.sample, online, visible]);
+  const refresh = useCallback(() => requestRef.current?.(true), []);
+  const refreshPlan = useMemo(() => planRefresh(normalizeRefreshSettings(saved.refresh), { now: tick, lastAttemptAt: sourceAttempts, online, visibility: visible ? "foreground" : "background", power: power.sample }), [saved.refresh, tick, sourceAttempts, online, visible, power.sample]);
 
   useEffect(() => {
     const fetcher = host.fetch;
-    if (saved.scenario || !fetcher) return;
+    if (!fetcher) return;
     const place = savedPlace;
     const g = guard.current;
-    const run = () => {
+    let attempts: Partial<Record<LiveSource, number>> = {};
+    let prior: World | undefined;
+    let busy = false;
+    let disposed = false;
+    setSourceAttempts({});
+    setRefreshBusy(false);
+    setRefreshMessage(null);
+    const run = (manual = false) => {
+      if (disposed || busy) return;
+      const d = dynamicRef.current;
+      const now = Date.now();
+      const policy = planRefresh(normalizeRefreshSettings(d.refresh), { now, lastAttemptAt: attempts, online: d.online, visibility: d.visible ? "foreground" : "background", power: d.power, manual });
+      if (!policy.due.length) {
+        if (manual) setRefreshMessage(policy.pausedReason ?? "These sources were checked recently. The provider-friendly minimum intervals prevent repeated requests.");
+        return;
+      }
+      busy = true;
+      setRefreshBusy(true);
+      setRefreshMessage(manual ? "Checking live sources…" : null);
+      attempts = { ...attempts, ...Object.fromEntries(policy.due.map((s) => [s, now])) };
+      setSourceAttempts(attempts);
       const req = g.begin();
-      loadWorld(place, { fetch: fetcher, now: () => Date.now() }, req.signal)
+      loadWorld(place, { fetch: fetcher, now: () => Date.now() }, req.signal, { sources: policy.due, previous: prior })
         .then((result) => {
-          if (!g.isCurrent(req.id)) return;
-          if (isBlackout(result)) setFailed(key);
-          else {
-            setFailed(null);
-            setLive({ key, world: result.world, errors: result.errors });
-          }
+          if (disposed || !g.isCurrent(req.id)) return;
+          prior = result.world;
+          setFailed(null);
+          setLive({ key, world: result.world, errors: result.errors });
+          setRefreshMessage(result.errors.length ? "Some sources could not be refreshed. Check their status and original timestamps below." : manual ? "Live source check finished. Source-validity times remain visible." : null);
         })
         .catch(() => {
-          if (g.isCurrent(req.id)) setFailed(key);
-        });
+          if (!disposed && g.isCurrent(req.id)) { setFailed(key); setRefreshMessage("The sources could not be reached. No prerecorded readings are substituted."); }
+        }).finally(() => { busy = false; if (!disposed) setRefreshBusy(false); });
     };
+    requestRef.current = run;
     run();
-    const id = window.setInterval(run, 10 * 60_000);
+    const id = window.setInterval(() => run(), 15_000);
     return () => {
+      disposed = true;
+      requestRef.current = null;
       window.clearInterval(id);
       g.cancel();
     };
-  }, [host, key, savedPlace, saved.scenario, refreshCount]);
+  }, [host, key, savedPlace]);
 
   const shown = useMemo(
-    () => displayWorld({ scenario: saved.scenario, place: savedPlace, live, failedKey: failed, canFetch: Boolean(host.fetch), noFetchReason: host.noFetchReason, now: tick }),
-    [saved.scenario, savedPlace, live, failed, host.fetch, host.noFetchReason, tick],
+    () => displayWorld({ scenario: null, place: savedPlace, live, failedKey: failed, canFetch: Boolean(host.fetch) && online && (saved.refresh.preset !== "manual" || refreshBusy), noFetchReason: !online ? "Offline. Live information will be checked when connectivity returns." : saved.refresh.preset === "manual" ? "Manual refresh is selected. Use Refresh now in Data & Power to check live sources." : host.noFetchReason, now: tick }),
+    [savedPlace, live, failed, host.fetch, host.noFetchReason, tick, online, saved.refresh.preset, refreshBusy],
   );
   const world: World = shown.world;
   const worldStatus: WorldStatus = shown.status;
@@ -273,8 +320,10 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
     }
   }, [host]);
   const goToMyLocation = useCallback(async () => {
+    const requestedPlace = `${savedRef.current.placeId}:${savedRef.current.here?.id ?? ""}`;
     const fix = await locate();
     if (!fix) return;
+    if (`${savedRef.current.placeId}:${savedRef.current.here?.id ?? ""}` !== requestedPlace) return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const here = placeFromCoords(fix.lat, fix.lon, "Current location", tz, -new Date().getTimezoneOffset() * 60, "From this device");
     const station = nearestStation(fix.lat, fix.lon, 15);
@@ -293,6 +342,13 @@ export function StoreProvider({ host, children }: { host: Host; children: ReactN
     worldStatus,
     worldErrors,
     refresh,
+    refreshBusy,
+    refreshMessage,
+    refreshPlan,
+    sourceAttempts,
+    online,
+    power,
+    activity,
     place: world.place,
     today,
     at,
