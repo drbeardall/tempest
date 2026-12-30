@@ -1,0 +1,194 @@
+/* Reference reconstruction: actual screen layouts, not the surrounding poster. */
+.vy.vy-reference {
+  --bg: #061b24; --surface: #0a2b36; --surface-2: #133a43;
+  --card: linear-gradient(155deg, #123840 0%, #082631 62%, #07212c 100%);
+  --card-line: #326369; --card-glow: inset 0 1px 0 #ffffff10, 0 4px 12px #00000020;
+  --ink: #f5f2e8; --ink-2: #d2dedf; --ink-3: #a7c1c5;
+  --accent: #7fe0d4; --gold: #f6c35d; --gold-2: #ffdc79;
+  --r-l: 15px; --r-m: 12px; --pad: 14px;
+  font-size: 1rem; line-height: 1.4; min-height: 100dvh; padding: 0;
+  background: radial-gradient(ellipse at 50% 0, #193b46, #05131d 70%);
+}
+.vy.vy-reference[data-theme="light"] {
+  --bg: #f0f4ef; --surface: #fff; --surface-2: #e8f2ee;
+  --card: linear-gradient(150deg,#fff,#eff5f1); --card-line: #8eaaa6;
+  --ink: #0b2932; --ink-2: #26444b; --ink-3: #49676c;
+  --accent: #086b66; --gold: #83520b; --gold-2: #6d4300;
+  background: #dbe7e2;
+}
+.vy-reference .vr-app { width: 100%; max-width: 1120px; margin: 0 auto; min-height: 100dvh; background: var(--bg); box-shadow: 0 0 90px #0007; }
+.vy-reference .vr-chrome { position: sticky; top: 0; z-index: 35; background: var(--bg); border-bottom: 1px solid #b5d0c522; padding-top: env(safe-area-inset-top); }
+.vy-reference .vr-brandbar { height: 54px; padding: 0 9px; display: flex; align-items: center; justify-content: space-between; position: relative; }
+.vy-reference .vr-chrome-button { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; position: relative; border-radius: 9px; flex-shrink: 0; }
+.vy-reference .vr-chrome-button:hover { background: #ffffff0c; }
+.vy-reference .vr-wordmark { display: inline-flex; align-items: center; gap: 3px; margin-right: auto; font-family: var(--f-display); font-size: 1.4375rem; letter-spacing: -.6px; white-space: nowrap; }
+.vy-reference .vr-wordmark img { width: 56px; height: 25px; object-fit: contain; }
+.vy-reference .vr-header-actions { display: flex; align-items: center; gap: 1px; }
+.vy-reference .vr-help-button { color: #ff9e89; }
+.vy-reference .vr-guide-link { display: none; }
+.vy-reference .vr-alert-dot { position: absolute; top: 3px; right: 3px; font-size: 0.6875rem; background: #d64b3d; color: white; border-radius: 8px; min-width: 16px; padding: 0 3px; }
+.vy-reference .vr-primary-tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); padding: 2px 10px 8px; gap: 5px; }
+.vy-reference .vr-primary-tabs button { min-height: 54px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; font-size: 0.8125rem; font-weight: 600; border: 1px solid transparent; border-radius: 10px; }
+.vy-reference .vr-primary-tabs button[aria-current="page"] { background: linear-gradient(135deg,#c5983433,#72531666); color: #ffe186; border-color: #d5b965a8; box-shadow: inset 0 1px 0 #fff3, 0 2px 6px #0004; }
+.vy-reference[data-theme="light"] .vr-primary-tabs button[aria-current="page"] { background: #f8e4ad; color: #624000; }
+.vy-reference .vr-main { outline: none; padding: 0 14px 22px; min-width: 0; }
+.vy-reference .vr-main > * { min-width: 0; }
+.vy-reference .vy-page { width: 100%; max-width: none; margin: 0; padding: 12px 0; }
+.vy-reference .vy-two { gap: 14px; }
+.vy-reference .vy-section, .vy-reference .vy-card { padding: 15px; border-radius: 15px; gap: 12px; }
+.vy-reference .vy-section-head, .vy-reference .vy-card-head { gap: 9px; }
+.vy-reference .vy-section h2, .vy-reference .vy-card h2 { font-family: var(--f-ui); font-size: 1.1875rem; letter-spacing: -.35px; }
+.vy-reference .vy-icon-tile { background: #1a535b30; border-radius: 9px; box-shadow: none; }
+.vy-reference .vy-lead, .vy-reference .vy-note, .vy-reference .vy-card-sub { font-size: 0.875rem; line-height: 1.45; }
+.vy-reference .vy-btn { border-radius: 10px; min-height: 44px; padding: 9px 13px; font-size: 0.9375rem; }
+.vy-reference .vy-btn-primary { background: linear-gradient(145deg,#197c7c,#0d545d); border-color: #77c5bf; color: #fff; }
+.vy-reference .vy-btn-danger { background: linear-gradient(#ed6b4f,#b7352b); border-color: #ffa084; color: white; }
+.vy-reference .vy-hint, .vy-reference .vy-source { font-size: 0.8125rem; line-height: 1.45; }
+.vy-reference .vy-field input, .vy-reference .vy-field textarea, .vy-reference select { font-size: 1rem; }
+.vy-reference .vy-details > summary { min-height: 44px; display: flex; align-items: center; }
+.vy-reference .vy-callout { border-radius: 11px; padding: 12px; font-size: 0.875rem; }
+.vy-reference .vr-utility-title { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
+.vy-reference .vr-utility-title > svg { color: var(--gold); }
+.vy-reference .vr-utility-title h1 { font-size: 1.5625rem; letter-spacing: -.7px; font-family: var(--f-ui); }
+.vy-reference .vr-utility-title p { color: var(--ink-2); font-size: 0.875rem; margin-top: 3px; }
+
+/* Today: scenic weather, four illustrated gear rows, then three small statistics. */
+.vy-reference .vr-weather { margin: 0 -14px 11px; height: 184px; position: relative; overflow: hidden; color: #fffaf0; isolation: isolate; }
+.vy-reference .vr-weather-art, .vy-reference .vr-weather-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.vy-reference .vr-weather-shade { position: absolute; inset: 0; background: linear-gradient(180deg,#03141c08 0%,#03141c1c 24%,#03141ca8 74%,#061b24 100%); }
+.vy-reference .vr-weather-content { position: absolute; inset: 0; padding: 12px 18px 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+.vy-reference .vr-place { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 38px; font-size: 1rem; font-weight: 650; text-shadow: 0 2px 7px #000; }
+.vy-reference .vr-place > span { font-weight: 500; }
+.vy-reference .vr-weather-reading { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.vy-reference .vr-weather-reading h1 { font-family: var(--f-ui); font-size: 4.625rem; font-weight: 650; line-height: .93; letter-spacing: -5px; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+.vy-reference .vr-condition { display: flex; align-items: center; gap: 6px; font-size: 0.9375rem; line-height: 22px; }
+.vy-reference .vr-condition > svg { color: #ffdb69; }
+.vy-reference .vr-weather-aside { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; font-size: 0.875rem; padding-bottom: 1px; }
+.vy-reference .vr-weather-aside strong { font-size: 1.0625rem; white-space: nowrap; }
+.vy-reference .vr-weather-aside strong span { margin-left: 5px; }
+.vy-reference .vr-weather-aside small { font-size: 0.75rem; color: #e7ede9; }
+.vy-reference .vr-dashboard { display: flex; flex-direction: column; gap: 11px; }
+.vy-reference .vr-dashboard-primary, .vy-reference .vr-dashboard-secondary { display: contents; }
+.vy-reference .vr-plan-card { order: 1; background: var(--card); border: 1px solid var(--card-line); border-radius: 14px; overflow: hidden; box-shadow: var(--card-glow); }
+.vy-reference .vr-plan-card > header { display: flex; align-items: center; gap: 9px; padding: 11px 12px 9px; }
+.vy-reference .vr-plan-card > header > svg { color: var(--accent); }
+.vy-reference .vr-plan-card h2 { font-size: 1.1875rem; font-family: var(--f-ui); font-weight: 700; line-height: 1.2; }
+.vy-reference .vr-plan-card header p { font-size: 0.8125rem; line-height: 1.35; margin-top: 4px; color: var(--ink-2); }
+.vy-reference .vr-gear-rows { display: flex; flex-direction: column; gap: 4px; padding: 0 6px; }
+.vy-reference .vr-gear-rows > button { display: flex; align-items: center; gap: 9px; padding: 5px 9px; min-height: 57px; background: linear-gradient(110deg,#0b455447,#0c2d37); border: 1px solid #6baca32a; border-radius: 10px; width: 100%; }
+.vy-reference .vr-gear-rows > button:hover { border-color: var(--gold); }
+.vy-reference .vr-gear-rows > button > .vy-piece, .vy-reference .vr-gear-rows > button > svg { flex-shrink: 0; }
+.vy-reference .vr-gear-rows > button > span:not(.vy-piece) { flex: 1; min-width: 0; }
+.vy-reference .vr-gear-rows strong { display: block; font-size: 1rem; font-weight: 650; }
+.vy-reference .vr-gear-rows small { display: block; font-size: 0.8125rem; color: var(--ink-2); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; line-height: 1.6; }
+.vy-reference .vr-gear-rows button > svg:last-child { margin-left: auto; color: #c4e1dc; }
+.vy-reference .vr-three-stats { display: grid; grid-template-columns: 1.3fr 1fr 1fr; padding: 11px 8px 12px; }
+.vy-reference .vr-three-stats > div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px; min-width: 0; border-right: 1px solid #bad8d520; }
+.vy-reference .vr-three-stats > div:last-child { border: none; }
+.vy-reference .vr-three-stats > div > svg { color: var(--accent); margin-bottom: 4px; }
+.vy-reference .vr-three-stats > div:first-child > svg { color: var(--gold); }
+.vy-reference .vr-three-stats dt { font-size: 0.8125rem; font-weight: 650; }
+.vy-reference .vr-three-stats dd { font-size: 0.75rem; color: var(--ink-2); margin-top: 2px; }
+.vy-reference .vr-environment { order: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.vy-reference .vr-environment-tile { display: flex; align-items: center; flex-direction: column; justify-content: flex-start; background: var(--card); border: 1px solid var(--card-line); border-radius: 12px; padding: 9px 4px 8px; gap: 3px; min-width: 0; min-height: 108px; text-align: center; }
+.vy-reference .vr-environment-tile > svg { color: var(--accent); }
+.vy-reference .vr-environment-tile.vr-hue-gold > svg { color: var(--gold); }
+.vy-reference .vr-environment-tile.vr-hue-pink > svg { color: #e79ac2; }
+.vy-reference .vr-environment-tile strong { font-size: 0.8125rem; font-weight: 600; }
+.vy-reference .vr-environment-tile b { font-size: 1.125rem; font-weight: 650; letter-spacing: -.2px; }
+.vy-reference .vr-environment-tile small { font-size: 0.6875rem; line-height: 1.25; color: var(--ink-2); }
+.vy-reference .vr-daily-insight { order: 3; display: flex; align-items: center; gap: 10px; background: linear-gradient(145deg,#174c53,#082933); border: 1px solid #64a89e; border-radius: 13px; padding: 12px; width: 100%; box-shadow: inset 0 1px 0 #d7fff533; }
+.vy-reference .vr-daily-insight > svg { color: var(--gold); flex-shrink: 0; }
+.vy-reference .vr-daily-insight > span { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.vy-reference .vr-daily-insight strong { font-size: 0.9375rem; }
+.vy-reference .vr-daily-insight b { font-size: 1rem; font-weight: 600; }
+.vy-reference .vr-daily-insight small { font-size: 0.875rem; color: var(--ink-2); line-height: 1.45; }
+.vy-reference .vr-notices { order: 4; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.vy-reference .vr-today > .vr-notices { margin-bottom: 11px; }
+.vy-reference .vr-notices button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--card); border: 1px solid var(--card-line); border-radius: 12px; }
+.vy-reference .vr-notices button > svg { color: var(--accent); flex-shrink: 0; }
+.vy-reference .vr-notices button > span { flex: 1; min-width: 0; }
+.vy-reference .vr-notices strong, .vy-reference .vr-notices small { display: block; }
+.vy-reference .vr-notices strong { font-size: 1rem; }
+.vy-reference .vr-notices small { font-size: 0.8125rem; color: var(--ink-2); margin-top: 3px; }
+.vy-reference .vr-notices.has-notices button { background: linear-gradient(135deg,#cd482f,#8a2d28); border-color: #fbab7c; color: white; }
+.vy-reference .vr-notices.has-notices small, .vy-reference .vr-notices.has-notices svg { color: #fff3e7; }
+.vy-reference .vr-shortcuts { order: 5; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+.vy-reference .vr-shortcuts button { min-width: 0; border: 1px solid var(--card-line); border-radius: 12px; padding: 10px 4px 9px; background: linear-gradient(145deg,#1c4b50,#092531); display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; text-align: center; }
+.vy-reference .vr-shortcuts button:nth-child(2) { background: linear-gradient(145deg,#5c3d58,#122330); border-color: #8e657d; }
+.vy-reference .vr-shortcuts button:nth-child(3) { background: linear-gradient(145deg,#665126,#14292d); border-color: #8f7543; }
+.vy-reference .vr-shortcuts button:nth-child(4) { background: linear-gradient(145deg,#823b30,#2e2027); border-color: #a9644d; }
+.vy-reference .vr-device-shortcuts { order: 6; display: grid; gap: 8px; }
+.vy-reference .vy-power-compact { min-height: 57px; padding: 10px 12px; border-radius: 12px; background: var(--card); margin: 0; }
+.vy-reference .vy-power-compact strong { font-size: 0.9375rem; }
+.vy-reference .vy-power-compact small { font-size: 0.8125rem; }
+.vy-reference .vr-disclosure { order: 8; border: 1px solid var(--card-line); border-radius: 12px; background: var(--card); overflow: hidden; min-width: 0; }
+.vy-reference .vr-disclosure > summary { min-height: 51px; list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; font-size: 0.9375rem; font-weight: 600; }
+.vy-reference .vr-disclosure > summary::-webkit-details-marker { display: none; }
+.vy-reference .vr-disclosure > summary > svg:first-child { color: var(--accent); flex-shrink: 0; }
+.vy-reference .vr-disclosure > summary > span { flex: 1; }
+.vy-reference .vr-disclosure[open] > summary { border-bottom: 1px solid var(--line-2); }
+.vy-reference .vr-disclosure[open] > summary > svg:last-child { transform: rotate(180deg); }
+.vy-reference .vr-detail-body { padding: 13px; min-width: 0; }
+.vy-reference .vr-detail-body > .vy-section { border: 0; padding: 0; background: none; box-shadow: none; margin-top: 0; }
+.vy-reference .vr-detail-body > .vy-section + .vy-section { margin-top: 16px; }
+.vy-reference .vr-sources-disclosure { margin-top: 11px; }
+.vy-reference .vr-dashboard-caption { margin: 12px 4px 0; color: var(--ink-3); font-size: 0.6875rem; line-height: 1.5; }
+.vy-reference[data-theme="light"] :is(.vr-daily-insight,.vr-gear-rows > button,.vr-shortcuts button) { background: var(--card); color: var(--ink); }
+.vy-reference[data-theme="light"] .vr-primary-tabs button { color: var(--ink); }
+.vy-reference[data-theme="light"] .vr-environment-tile.vr-hue-pink > svg { color: #a63c78; }
+.vy-reference :is(button,a,summary,input,select,textarea):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (min-width:760px) {
+  .vy.vy-reference { padding: 24px; }
+  .vy-reference .vr-app { border: 1px solid #739b9e55; border-radius: 22px; min-height: calc(100dvh - 48px); }
+  .vy-reference .vr-chrome { top: 0; border-radius: 22px 22px 0 0; }
+  .vy-reference .vr-brandbar { height: 64px; padding: 0 20px; }
+  .vy-reference .vr-wordmark { font-size: 1.75rem; margin: 0 auto 0 10px; }
+  .vy-reference .vr-wordmark img { width: 75px; height: 31px; }
+  .vy-reference .vr-guide-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; font-size: 0.875rem; color: var(--gold); padding: 0 12px; }
+  .vy-reference .vr-primary-tabs { max-width: 780px; margin: auto; padding: 3px 20px 10px; gap: 12px; }
+  .vy-reference .vr-primary-tabs button { min-height: 52px; flex-direction: row; gap: 8px; font-size: 0.9375rem; }
+  .vy-reference .vr-main { padding: 0 22px 26px; }
+  .vy-reference .vr-weather { margin: 0 -22px 18px; height: 230px; }
+  .vy-reference .vr-weather-content { padding: 24px 30px; }
+  .vy-reference .vr-weather-reading h1 { font-size: 5.375rem; }
+  .vy-reference .vr-weather-aside { gap: 7px; font-size: 1rem; }
+  .vy-reference .vr-weather-aside strong { font-size: 1.375rem; }
+  .vy-reference .vr-dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .vy-reference .vr-dashboard-primary, .vy-reference .vr-dashboard-secondary { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .vy-reference .vr-dashboard-secondary .vr-daily-insight { order: 0; }
+  .vy-reference .vr-gear-rows > button { min-height: 64px; padding: 7px 12px; }
+  .vy-reference .vr-plan-card > header { padding: 15px; }
+  .vy-reference .vr-gear-rows { padding: 0 9px; }
+  .vy-reference .vr-three-stats { padding: 15px 10px; }
+  .vy-reference .vr-three-stats dt, .vy-reference .vr-environment-tile strong { font-size: 0.875rem; }
+  .vy-reference .vr-three-stats dd { font-size: 0.8125rem; }
+  .vy-reference .vr-environment-tile { padding: 12px 5px; }
+  .vy-reference .vr-sources-disclosure { margin-top: 18px; }
+}
+@media (max-width:359px) {
+  .vy-reference .vr-wordmark { font-size: 1.3125rem; }
+  .vy-reference .vr-wordmark img { width: 43px; }
+  .vy-reference .vr-primary-tabs { gap: 2px; padding-left: 7px; padding-right: 7px; }
+  .vy-reference .vr-primary-tabs button { font-size: 0.75rem; }
+  .vy-reference .vr-main { padding-left: 10px; padding-right: 10px; }
+  .vy-reference .vr-weather { margin-left: -10px; margin-right: -10px; }
+  .vy-reference .vr-environment { gap: 4px; }
+}
+@media (prefers-reduced-motion:reduce) { .vy-reference * { scroll-behavior: auto !important; } }
+
+/* Keep the reference's original photographic pixels; the viewport clips scenery only. */
+.vy-reference .vr-original-scene { display: block; overflow: hidden; }
+.vy-reference .vr-original-scene > svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.vy-reference .vr-original-scene > .vr-original-wide { display: none; }
+@media (min-width: 48rem) {
+  .vy-reference .vr-original-scene > .vr-original-narrow { display: none; }
+  .vy-reference .vr-original-scene > .vr-original-wide { display: block; }
+}
+
+/* Board A's compact Nav label keeps large text inside the same accessible target. */
+.vy-reference .vr-tab-short { display: none; }
+@media (max-width: 759px) {
+  .vy-reference[data-text-scale="1.3"] .vr-tab-full { display: none; }
+  .vy-reference[data-text-scale="1.3"] .vr-tab-short { display: inline; }
+}

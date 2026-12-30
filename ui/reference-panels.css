@@ -1,0 +1,251 @@
+/* Actual, editable views laid out from the supplied Veyentra boards. */
+.vy .vr-plan,
+.vy .vr-guard,
+.vy .vr-navigate {
+  width: 100%;
+  max-width: 66rem;
+  gap: 12px;
+  padding: 12px 0 40px;
+}
+.vy .vr-feature-pair,
+.vy .vr-navigation-overview,
+.vy .vr-editors,
+.vy .vr-readiness-column {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  align-items: start;
+}
+.vy .vr-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--card-line);
+  border-radius: 13px;
+  background: var(--card);
+  box-shadow: 0 5px 18px #0002, inset 0 1px 0 #ffffff12;
+}
+.vy .vr-card h1,
+.vy .vr-card h2,
+.vy .vr-screen-title h1 {
+  margin: 0;
+  font-family: var(--f-ui);
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.vy .vr-card h2 { font-size: 1.1875rem; line-height: 1.2; }
+.vy .vr-card button,
+.vy .vr-map-shortcut { cursor: pointer; }
+.vy .vr-trail-header { position: relative; height: 180px; overflow: hidden; background: #0c303a; isolation: isolate; }
+.vy .vr-trail-header > .vy-scene,
+.vy .vr-air-art > .vy-scene,
+.vy .vr-coast-photo > .vy-scene,
+.vy .vr-compass-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+}
+.vy .vr-trail-header picture img,
+.vy .vr-air-art picture img,
+.vy .vr-coast-photo picture img,
+.vy .vr-compass-background img { width: 100%; height: 100%; object-fit: cover; }
+.vy .vr-trail-header::after,
+.vy .vr-coast-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, #03172210 25%, #031722e6 100%);
+}
+.vy .vr-trail-header > div { position: absolute; inset: auto 16px 13px; color: #fffaf0; }
+.vy .vr-trail-header p { margin: 0 0 2px; color: #f6f3e9; font-size: 0.75rem; font-weight: 500; letter-spacing: .025em; }
+.vy .vr-trail-header h1 { font-size: 1.8125rem; line-height: 1.15; text-shadow: 0 2px 5px #0007; }
+.vy .vr-route-name { display: flex; align-items: center; gap: 10px; width: calc(100% - 18px); margin: 9px 9px 0; padding: 9px 10px; min-height: 57px; color: var(--ink); background: linear-gradient(100deg, #176b6a36, #32626824); border: 1px solid var(--line); border-radius: 9px; text-align: left; }
+.vy .vr-route-name > span:nth-child(2) { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.vy .vr-route-name strong { font-size: 1.0625rem; line-height: 1.15; font-weight: 650; }
+.vy .vr-route-name small { font-size: 0.75rem; color: var(--ink-2); line-height: 1.3; }
+.vy .vr-icon-badge { display: grid; place-items: center; color: #11252c; background: #f2b760; width: 30px; height: 33px; border-radius: 5px; flex: none; }
+.vy .vr-route-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding: 13px 9px 14px; }
+.vy .vr-route-stats > div { min-width: 0; display: flex; flex-direction: column; padding: 0 9px; border-right: 1px solid var(--line-2); }
+.vy .vr-route-stats > div:last-child { border: 0; }
+.vy .vr-route-stats dd { margin: 0 0 3px; font: 680 1.25rem/1.1 var(--f-ui); letter-spacing: -.06em; white-space: normal; overflow-wrap: anywhere; }
+.vy .vr-route-stats dt { color: var(--ink-2); font-size: 0.71875rem; line-height: 1.25; }
+.vy .vr-route-warning { display: flex; align-items: flex-start; gap: 7px; padding: 0 14px 12px; color: var(--caution); font-size: 0.75rem; line-height: 1.4; }
+.vy .vr-route-warning > .vy-icon { flex: none; margin-top: 2px; }
+.vy .vr-water-overview { padding: 13px 12px 11px; text-align: center; }
+.vy .vr-water-overview > header { display: flex; align-items: center; gap: 8px; text-align: left; }
+.vy .vr-water-overview > header > .vy-icon { color: var(--accent); flex: none; }
+.vy .vr-water-overview h2 { flex: 1; font-size: 1.125rem; }
+.vy .vr-water-overview h2 small { display: inline; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; letter-spacing: 0; }
+.vy .vr-water-overview > header > button { display: grid; place-items: center; min-width: 40px; min-height: 40px; margin: -8px -6px -8px 0; border: 0; background: transparent; color: var(--ink-2); }
+.vy .vr-water-amount { display: block; padding: 8px 0 0; font: 700 clamp(2.125rem, 10vw, 2.8125rem)/1.1 var(--f-ui); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.vy .vr-water-weight { margin: 2px 0 10px; color: var(--ink-2); font-size: 0.8125rem; }
+.vy .vr-gold-note { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #f2bd58; color: #12222b; border-radius: 7px; min-height: 25px; padding: 3px 10px; font-size: 0.6875rem; font-weight: 650; line-height: 1.2; }
+.vy .vr-water-context { max-width: 31rem; margin: 10px auto 12px; color: var(--ink-2); font-size: 0.78125rem; line-height: 1.42; text-align: left; }
+.vy .vr-water-review { color: var(--caution); font-size: 0.8125rem; margin: 8px 0; text-align: left; }
+.vy .vr-card-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; margin-top: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--hover); color: var(--ink); text-align: left; }
+.vy .vr-card-row > .vy-icon:first-child { color: var(--accent); }
+.vy .vr-card-row strong { flex: 1; font-size: 0.875rem; font-weight: 600; }
+.vy .vr-card-row strong span { color: var(--ink-2); font-weight: 400; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure { min-width: 0; overflow: hidden; align-self: start; border: 1px solid var(--card-line); border-radius: 11px; background: var(--card); scroll-margin-top: 126px; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 10px 13px; list-style: none; cursor: pointer; color: var(--ink); }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary::-webkit-details-marker { display: none; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary > .vy-icon:first-child { color: var(--accent); flex: none; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure summary strong { font-size: 0.9375rem; font-weight: 650; line-height: 1.2; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure summary small { font-size: 0.75rem; color: var(--ink-2); line-height: 1.3; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary > .vy-icon:last-child { transition: transform .16s; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure[open] > summary { border-bottom: 1px solid var(--line); }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure[open] > summary > .vy-icon:last-child { transform: rotate(180deg); }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > .vy-section { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; padding: 16px 13px; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > .vy-section > .vy-section-head { margin-bottom: 12px; }
+.vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > .vy-callout { margin: 12px; }
+.vy .vr-small-note { color: var(--ink-2); font-size: 0.8125rem; padding: 2px 14px 14px; margin: 0; }
+.vy .vr-screen-title { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; padding: 3px 2px 1px; }
+.vy .vr-screen-title h1 { font-size: 1.1875rem; line-height: 1.25; }
+.vy .vr-screen-title > span { display: flex; gap: 5px; align-items: center; font-size: 0.75rem; color: var(--ink-2); }
+.vy .vr-air-overview { position: relative; isolation: isolate; padding: 14px 13px 0; color: #f6f3ea; background: #102d36; }
+.vy .vr-air-art { position: absolute; inset: 0 0 auto; height: 200px; overflow: hidden; z-index: -2; }
+.vy .vr-air-art > .vy-scene { z-index: 0; opacity: .62; }
+.vy .vr-air-art::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, #09232b8c, #09232b10), linear-gradient(180deg, #09232b12, #102d36 100%); }
+.vy .vr-air-overview > header { display: flex; align-items: center; gap: 9px; }
+.vy .vr-air-overview > header > .vy-icon { color: #92dfd9; }
+.vy .vr-aqi-reading { display: flex; gap: 15px; align-items: center; margin: 16px 0 13px; }
+.vy .vr-aqi-dial { width: 95px; height: 95px; border: 6px solid; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; background: #08252bbf; box-shadow: inset 0 0 0 1px #102d36; }
+.vy .vr-aqi-dial span { color: #eff6ee; font-size: 0.75rem; line-height: 1; }
+.vy .vr-aqi-dial strong { font: 680 2.125rem/1.2 var(--f-ui); letter-spacing: -.04em; }
+.vy .vr-aqi-reading > div:last-child { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.vy .vr-aqi-reading > div:last-child strong { font-size: 1.1875rem; line-height: 1.18; font-weight: 650; }
+.vy .vr-aqi-reading > div:last-child span { color: #d9e4e3; font-size: 0.78125rem; line-height: 1.35; }
+.vy .vr-air-advice { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid #dce6c52b; border-radius: 8px; background: #faf5dc10; }
+.vy .vr-air-advice > .vy-icon { flex: none; color: #f4cb77; margin-top: 2px; }
+.vy .vr-air-advice p { margin: 0; font-size: 0.8125rem; line-height: 1.42; color: #f6f3ea; }
+.vy .vr-inline-link { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; background: transparent; color: inherit; border: 0; padding: 8px 0; text-align: left; font: 500 0.75rem/1.35 var(--f-ui); }
+.vy .vr-inline-link > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.vy .vr-inline-link > .vy-icon { flex: none; }
+.vy .vr-air-overview > .vr-inline-link { color: #d4e7e4; }
+.vy .vr-coast-title { display: flex; align-items: center; gap: 9px; padding: 11px 13px; color: var(--ink); background: var(--surface); }
+.vy .vr-coast-title > .vy-icon { color: var(--accent); flex: none; }
+.vy .vr-coast-title.has-advisory { background: linear-gradient(100deg, #a83229, #ce5b39); color: #fff8eb; }
+.vy .vr-coast-title.has-advisory > .vy-icon { color: #fff8eb; }
+.vy .vr-coast-photo { height: 118px; position: relative; overflow: hidden; isolation: isolate; background: #15515e; }
+.vy .vr-coast-photo span { position: absolute; inset: auto 12px 9px; color: #fffaf1; font-size: 0.75rem; line-height: 1.2; }
+.vy .vr-coast-row { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 71px; padding: 11px 12px; background: #e8eeea; color: #102c33; border: 0; border-bottom: 1px solid #33545126; text-align: left; }
+.vy .vr-coast-row > .vy-icon:first-child { color: #176b6a; flex: none; }
+.vy .vr-coast-row > span { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.vy .vr-coast-row strong { font-size: 1rem; line-height: 1.15; font-weight: 650; }
+.vy .vr-coast-row small { font-size: 0.78125rem; line-height: 1.3; color: #304c51; }
+.vy .vr-coast-caption { margin: 0; padding: 8px 12px 9px; font-size: 0.71875rem; line-height: 1.35; color: var(--ink-2); }
+.vy .vr-compass-card { background: #09232d; color: #f6f3ea; }
+.vy .vr-compass-card > header { display: flex; align-items: center; gap: 9px; padding: 12px 13px 9px; }
+.vy .vr-compass-card > header > .vy-icon { color: #83dad2; }
+.vy .vr-compass-card h1 { font-size: 1.3125rem; line-height: 1.1; flex: 1; }
+.vy .vr-compass-card > header > span { color: #c0d4d6; font-size: 0.6875rem; }
+.vy .vr-compass-stage { position: relative; isolation: isolate; display: grid; place-items: center; height: 232px; overflow: hidden; }
+.vy .vr-compass-background { opacity: .65; }
+.vy .vr-compass-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#09232d 0%, #09232d00 28%, #09232d4d 70%, #09232d 100%); }
+.vy .vr-compass-stage .vy-dial { width: 224px; height: 224px; max-width: none; filter: drop-shadow(0 6px 12px #00141a); }
+.vy .vr-compass-stage .vy-dial-ring { stroke: #ddc482; stroke-width: 1.1; fill: #041921cc; }
+.vy .vr-compass-stage .vy-dial-inner { stroke: #c4ab6638; stroke-width: .6; }
+.vy .vr-compass-stage .vy-dial-major { stroke: #e8d9ac; stroke-width: 1.2; }
+.vy .vr-compass-stage .vy-dial-minor { stroke: #e1e8d887; stroke-width: .75; }
+.vy .vr-compass-stage .vy-dial-c { fill: #fff4d9; }
+.vy .vr-compass-stage .vy-dial-n { fill: #ffe1a2; }
+.vy .vr-compass-stage .vy-dial-north { fill: #edc260; }
+.vy .vr-compass-stage .vy-dial-lubber { fill: #ffb75b; }
+.vy .vr-compass-stage .vy-dial-deg { font-size: 1.875rem; fill: #fff8e9; }
+.vy .vr-compass-stage .vy-dial-pt { font-size: 0.8125rem; fill: #e0d3af; }
+.vy .vr-compass-stage .vy-dial.is-off .vy-dial-ring { fill: #041921b8; stroke: #baaa78; }
+.vy .vr-compass-stage .vy-dial.is-off .vy-dial-card { opacity: .8; }
+.vy .vr-compass-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 9px; }
+.vy .vr-compass-controls > p { flex: 1; margin: 0; color: #d9e7e5; font-size: 0.75rem; line-height: 1.4; }
+.vy .vr-compass-controls .vy-btn { min-height: 42px; padding: 8px 10px; font-size: 0.75rem; gap: 6px; flex: none; }
+.vy .vr-compass-error { padding: 0 12px 10px; margin: 0; color: #ffd58c; font-size: 0.8125rem; line-height: 1.4; }
+.vy .vr-compass-details { border-top: 1px solid #8ac6c72e; padding: 0 12px; font-size: 0.8125rem; }
+.vy .vr-compass-details > summary { display: flex; align-items: center; gap: 7px; justify-content: space-between; min-height: 42px; list-style: none; cursor: pointer; color: #c6dddd; font-size: 0.75rem; }
+.vy .vr-compass-details > summary::-webkit-details-marker { display: none; }
+.vy .vr-compass-details p { color: #d9e7e5; margin: 0 0 12px; }
+.vy .vr-compass-details .vy-sources { margin-bottom: 12px; }
+.vy .vr-map-shortcut { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--card-line); border-radius: 11px; background: var(--card); color: var(--ink); text-align: left; }
+.vy .vr-map-shortcut > .vy-icon:first-child { color: var(--accent); flex: none; }
+.vy .vr-map-shortcut > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.vy .vr-map-shortcut strong { font-size: 1.0625rem; font-weight: 650; line-height: 1.15; }
+.vy .vr-map-shortcut small { font-size: 0.6875rem; color: var(--ink-2); line-height: 1.3; }
+.vy .vr-readiness-card { padding: 12px 12px 0; }
+.vy .vr-readiness-card > header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.vy .vr-readiness-card > header > .vy-icon { color: var(--accent); }
+.vy .vr-readiness-card h2 { font-size: 1.0625rem; }
+.vy .vr-ready-items { display: grid; }
+.vy .vr-ready-items > label { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; }
+.vy .vr-ready-items input { appearance: none; position: relative; width: 19px; height: 19px; flex: none; margin: 0; border: 1.5px solid #8fc4c3; border-radius: 4px; background: #0c2c3429; }
+.vy .vr-ready-items input:checked { background: #65d890; border-color: #65d890; }
+.vy .vr-ready-items input:checked::after { content: ""; position: absolute; width: 8px; height: 4px; top: 5px; left: 4px; border: 2px solid #083021; border-top: 0; border-right: 0; transform: rotate(-45deg); }
+.vy .vr-ready-items > label > span { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.vy .vr-ready-items strong { font-size: 0.875rem; font-weight: 500; line-height: 1.2; }
+.vy .vr-ready-items small { font-size: 0.65625rem; line-height: 1.2; color: var(--ink-2); }
+.vy .vr-ready-items > label > .vy-icon { color: var(--accent); }
+.vy .vr-readiness-card > p { margin: 3px 0 0; font-size: 0.6875rem; color: var(--ink-2); }
+.vy .vr-readiness-card > .vr-inline-link { color: var(--gold); min-height: 42px; font-size: 0.71875rem; }
+.vy #vr-map-destination { scroll-margin-top: 126px; min-width: 0; }
+.vy .vr-navigate > .vy-section { padding: 16px; }
+.vy .vr-navigate > .vy-section > .vy-section-head { margin-bottom: 10px; }
+.vy .vr-navigate > .vy-section .vy-lead { font-size: 0.875rem; }
+.vy .vr-guard > .vy-section { padding: 15px; }
+.vy .vr-guard > .vy-section .vy-section-head { margin-bottom: 12px; }
+.vy .vr-guard > .vy-section .vy-section-head h2 { font-size: 1.1875rem; }
+.vy .vr-guard > .vy-section .vy-section-head .vy-itile { width: 30px; height: 30px; border-radius: 7px; }
+@media (min-width: 800px) {
+  .vy .vr-plan,
+  .vy .vr-guard,
+  .vy .vr-navigate { padding: 22px 0 48px; gap: 18px; }
+  .vy .vr-feature-pair,
+  .vy .vr-navigation-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
+  .vy .vr-editors { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .vy .vr-trail-header { height: 223px; }
+  .vy .vr-route-name { min-height: 64px; margin-top: 12px; }
+  .vy .vr-route-stats { padding-top: 19px; padding-bottom: 19px; }
+  .vy .vr-route-stats dd { font-size: 1.5rem; }
+  .vy .vr-route-stats dt { font-size: 0.8125rem; }
+  .vy .vr-water-overview { padding: 17px 16px 13px; }
+  .vy .vr-water-amount { padding-top: 13px; font-size: 2.875rem; }
+  .vy .vr-water-context { font-size: 0.8125rem; }
+  .vy .vr-card-row { min-height: 47px; }
+  .vy .vr-card-row strong { font-size: 0.9375rem; }
+  .vy .vr-air-overview { padding: 17px 17px 0; display: flex; flex-direction: column; }
+  .vy .vr-aqi-reading { margin: 21px 0; gap: 20px; }
+  .vy .vr-aqi-dial { width: 120px; height: 120px; border-width: 7px; }
+  .vy .vr-aqi-dial strong { font-size: 2.6875rem; }
+  .vy .vr-aqi-reading > div:last-child strong { font-size: 1.5rem; }
+  .vy .vr-air-advice { padding: 12px; }
+  .vy .vr-air-advice p { font-size: 0.875rem; }
+  .vy .vr-air-overview > .vr-inline-link { margin-top: auto; }
+  .vy .vr-coast-photo { height: 130px; }
+  .vy .vr-compass-stage { height: 280px; }
+  .vy .vr-compass-stage .vy-dial { width: 270px; height: 270px; }
+  .vy .vr-compass-controls { padding: 8px 14px 12px; }
+  .vy .vr-compass-controls .vy-btn { font-size: 0.875rem; padding: 9px 13px; }
+  .vy .vr-compass-controls > p { font-size: 0.8125rem; }
+  .vy .vr-readiness-column { grid-template-rows: auto 1fr; }
+  .vy .vr-readiness-card { padding: 16px 16px 0; }
+  .vy .vr-readiness-card > header { margin-bottom: 12px; }
+  .vy .vr-readiness-card h2 { font-size: 1.25rem; }
+  .vy .vr-ready-items > label { min-height: 55px; }
+  .vy .vr-ready-items strong { font-size: 1rem; }
+  .vy .vr-ready-items small { font-size: 0.75rem; }
+  .vy .vr-readiness-card > p { margin-top: 12px; }
+}
+@media (max-width: 359px) {
+  .vy .vr-plan,
+  .vy .vr-guard,
+  .vy .vr-navigate { padding-left: 0; padding-right: 0; }
+  .vy .vr-route-stats dd { font-size: 1.125rem; }
+  .vy .vr-water-overview h2 small { display: none; }
+  .vy .vr-aqi-reading { gap: 11px; }
+  .vy .vr-aqi-dial { width: 85px; height: 85px; }
+  .vy .vr-compass-controls { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vy :is(.vr-plan, .vr-guard, .vr-navigate) .vr-disclosure > summary > .vy-icon:last-child { transition: none; }
+}

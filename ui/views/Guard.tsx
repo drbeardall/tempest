@@ -32,13 +32,14 @@ import {
 } from "../core.ts";
 import type { AqiCategory, CoastPanel } from "../core.ts";
 import { AqiScale, LineChart, tideCurve } from "../charts.tsx";
-import { ACTION_TONE, ActionTag, Callout, KeyValue, List, Section, SourceNote, Sources, Toggle, ToneTag } from "../kit.tsx";
+import { ACTION_TONE, ActionTag, Callout, KeyValue, List, Scene, Section, SourceNote, Sources, Toggle, ToneTag } from "../kit.tsx";
 import type { Tone } from "../kit.tsx";
 import { AlertBody, CardLibrary, NotLiveNote, useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Figure } from "../kit.tsx";
 import { Icon } from "../svg.tsx";
 import { PollenPanel } from "../DataPower.tsx";
+import "../reference-panels.css";
 
 const AQI_TONE: Record<AqiCategory["tone"], Tone> = { ok: "neutral", notice: "notice", caution: "caution", warning: "danger", danger: "danger" };
 
@@ -291,20 +292,66 @@ function LocalAwareness() {
   </Section>;
 }
 
+function GuardOverview() {
+  const { world, place, saved, open } = useStore();
+  const aqi = world.air?.current.usAqi ?? null;
+  const cat = aqi == null ? null : aqiCategory(aqi);
+  const src = world.air ? sourceLine(world.air.prov, world.now, place.zone) : null;
+  const retained = world.air != null && world.airCoverage !== "available";
+  const wave = world.marine?.current.waveHeightM ?? null;
+  const marineRetained = world.marine != null && world.marineCoverage !== "available";
+  const notices = place.coastal ? coastalAlerts(world.alerts.alerts).filter((a) => alertState(a, world.now) !== "ended") : [];
+  const water = waterFinding(world.water, "water-contact");
+  const ring = cat?.tone === "ok" ? "#76d998" : cat?.tone === "notice" ? "#f1cf63" : cat?.tone === "caution" ? "#ffad61" : cat ? "#fa7665" : "#739a9c";
+  const reveal = (id: string) => {
+    const panel = document.getElementById(id);
+    if (panel instanceof HTMLDetailsElement) { panel.open = true; panel.scrollIntoView({ block: "start", behavior: "auto" }); }
+  };
+  return <div className="vr-feature-pair vr-guard-overview">
+    <section className="vr-card vr-air-overview" aria-label="Air quality and smoke overview">
+      <div className="vr-air-art"><Scene name="smoke-forest" alt="" /></div>
+      <header><Icon name="lungs" size={23} /><h2>Air Quality & Smoke</h2></header>
+      <div className="vr-aqi-reading">
+        <div className="vr-aqi-dial" style={{ borderColor: ring }}><span>US AQI</span><strong>{aqi == null ? "—" : Math.round(aqi)}</strong></div>
+        <div><strong>{cat?.label ?? "Unavailable"}</strong><span>{retained ? "Retained · check source" : world.air?.prov.kind === "model" ? "Regional model estimate" : aqi == null ? `No current value for ${place.name}` : "Reported by the source"}</span></div>
+      </div>
+      <div className="vr-air-advice"><Icon name={cat && cat.generalAction !== "none" ? "alert" : "info"} size={21} /><p>{cat ? saved.prefs.airSensitive ? cat.sensitive : cat.general : "Current air quality is unknown. Check local conditions before prolonged outdoor activity."}</p></div>
+      <button type="button" className="vr-inline-link" onClick={() => reveal("vr-air-details")}><span>{src ? src.text : "Source details & smoke guidance"}</span><Icon name="chevron-right" size={17} /></button>
+    </section>
+    <section className="vr-card vr-coast-overview" aria-label="Coast and water safety overview">
+      <div className={`vr-coast-title${notices.length ? " has-advisory" : ""}`}><Icon name={notices.length ? "alert" : "wave"} size={24} /><h2>{notices.length ? "Beach & Surf Advisory" : "Coast & Water Safety"}</h2></div>
+      <div className="vr-coast-photo"><Scene name="wave-curl" alt="" /><span>{place.coastal ? `${place.name}${place.region ? ` · ${place.region}` : ""}` : "Ocean & freshwater preparation"}</span></div>
+      <button type="button" className="vr-coast-row" onClick={() => place.coastal ? reveal("vr-coast-details") : open({ kind: "place" })}>
+        <Icon name="wave" size={30} /><span><strong>{notices[0]?.event ?? "Beach & surf"}</strong><small>{place.coastal ? wave == null ? "Wave data unavailable · review local notices" : `${marineRetained ? "Retained · " : ""}Offshore model waves ${saved.prefs.units === "us" ? `${Math.round(wave * 3.28084)} ft` : `${wave.toFixed(1)} m`} · not surf height` : "Choose a coastal place for local conditions"}</small></span><Icon name="chevron-right" size={18} />
+      </button>
+      <button type="button" className="vr-coast-row" onClick={() => reveal("vr-water-quality-details")}>
+        <Icon name="drop" size={29} /><span><strong>Water Quality</strong><small>{water.headline}</small></span><Icon name="chevron-right" size={18} />
+      </button>
+      <p className="vr-coast-caption">Stay back from surf and logs. No advisory is not a safety clearance.</p>
+    </section>
+  </div>;
+}
+
 export default function Guard() {
+  const { world, place } = useStore();
+  const tray = alertTray(world.alerts, world.now);
+  const hasNotices = tray.active.length + tray.upcoming.length > 0;
   return (
-    <div className="vy-page">
-      <NotLiveNote />
-      <Alerts />
-      <Coast />
-      <Air />
+    <div className="vy-page vr-guard">
+      <div className="vr-screen-title"><h1>Safety & Environment</h1><span><Icon name="pin" size={15} />{place.name}</span></div>
+      {hasNotices ? <Alerts /> : null}
+      <GuardOverview />
+      {!hasNotices ? <details className="vr-disclosure vr-alert-summary"><summary><Icon name="shield" size={24} /><span><strong>{tray.headline}</strong><small>{world.alerts.coverage === "available" ? "Official notices · scope and last check" : "Current official status could not be confirmed"}</small></span><Icon name="chevron-down" size={18} /></summary><Alerts /></details> : null}
       <PollenPanel />
-      <LocalAwareness />
-      <Water />
-      <Home />
-      <Section title="Field cards" lead="Short cards for the moments when reading is hard. Signs first, then what to do.">
-        <CardLibrary />
-      </Section>
+      <div className="vr-editors">
+        <details className="vr-disclosure" id="vr-air-details"><summary><Icon name="lungs" size={23} /><span><strong>Air & smoke details</strong><small>Forecast, sensitivity & protection</small></span><Icon name="chevron-down" size={18} /></summary><Air /></details>
+        <details className="vr-disclosure" id="vr-coast-details"><summary><Icon name="wave" size={23} /><span><strong>Ocean conditions</strong><small>Surf, tides, cold water & sneaker waves</small></span><Icon name="chevron-down" size={18} /></summary>{place.coastal ? <Coast /> : <Callout tone="unknown" icon="wave" title="Choose a coastal place"><p>Local marine data is not connected for {place.name}. Choose a coastal forecast place to check its available wave, tide and official-notice data.</p></Callout>}</details>
+        <details className="vr-disclosure" id="vr-water-quality-details"><summary><Icon name="drop" size={23} /><span><strong>Water advisories</strong><small>Pollution, sources & affected activities</small></span><Icon name="chevron-down" size={18} /></summary><Water /></details>
+        <details className="vr-disclosure"><summary><Icon name="car" size={23} /><span><strong>Traffic & local awareness</strong><small>Official road and public-safety sources</small></span><Icon name="chevron-down" size={18} /></summary><LocalAwareness /></details>
+        <details className="vr-disclosure"><summary><Icon name="home" size={23} /><span><strong>Home preparedness</strong><small>Practical actions for changing conditions</small></span><Icon name="chevron-down" size={18} /></summary><Home /></details>
+        <details className="vr-disclosure"><summary><Icon name="first-aid" size={23} /><span><strong>First aid & field cards</strong><small>Short instructions when you need them</small></span><Icon name="chevron-down" size={18} /></summary><Section title="Field cards"><CardLibrary /></Section></details>
+        <details className="vr-disclosure"><summary><Icon name="info" size={23} /><span><strong>Live source status</strong><small>Availability, coverage & timing</small></span><Icon name="chevron-down" size={18} /></summary><NotLiveNote /><p className="vr-small-note">Each card retains its source time. Missing information is never shown as a good reading.</p></details>
+      </div>
     </div>
   );
 }

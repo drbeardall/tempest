@@ -4,6 +4,7 @@
  * falls under. It never diagnoses, never doses, and never says a reading is fine.
  */
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Icon } from "../art";
 import { ActivityPanel } from "../ActivityPanel";
@@ -32,6 +33,7 @@ import { CallButton, CardLibrary, useDiagram } from "../sheets";
 import { useStore } from "../store";
 import { FONT, tint } from "../theme";
 import type { Tone } from "../theme";
+import { Disclosure, PhotoHeading } from "../Reference";
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 /** An id and a timestamp for a new log entry. Called from event handlers only. */
@@ -83,66 +85,57 @@ export function TriageResult({ result }: { result: Triage }) {
   );
 }
 
-function CheckIn() {
+function CheckIn({ bloodPressure }: { bloodPressure: ReactNode }) {
   const { today, world, saved, c, dark } = useStore();
   const [flags, setFlags] = useState<RedFlagId[]>([]);
   const [symptoms, setSymptoms] = useState<SymptomId[]>([]);
   const [exerting, setExerting] = useState(false);
+  const [showFlags, setShowFlags] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
+  const [moreSymptoms, setMoreSymptoms] = useState(false);
   const latest = saved.health.glucose[0];
   const currentGlucose = latest && world.now - latest.sampleAt < GLUCOSE_CURRENT_MIN * 60_000 ? latest.mgdl : null;
   const feelsC = today.hero.feelsC;
   const aqi = world.air?.current.usAqi ?? null;
   const prefs = saved.prefs;
   const result = useMemo(() => (flags.length || symptoms.length ? triage(symptoms, flags, { feelsC, aqi, exerting, prefs, glucoseMgdl: currentGlucose }) : null), [flags, symptoms, exerting, feelsC, aqi, prefs, currentGlucose]);
-  const flip = <X extends string>(list: X[], id: X): X[] => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  return (
-    <Section title="How are you feeling?" lead="Start with the first list. If anything on it is true, that comes before everything else.">
+  const flip = <X extends string>(list: X[], id: X): X[] => list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+  const primary = SYMPTOMS.slice(0, 5);
+  const flagPanel = showFlags || (symptoms.length > 0 && !reviewed) || flags.length > 0;
+  return <View style={{ gap: 10 }}>
+    <PhotoHeading scene="trail-peak" title="Wellness Check-In" subtitle="How are you feeling right now?" icon="heart" height={94} />
+    <Pressable onPress={() => setShowFlags(!showFlags)} accessibilityRole="button" accessibilityState={{ expanded: !!flagPanel }} accessibilityLabel="Review emergency warning signs" style={{ padding: 10, minHeight: 52, flexDirection: "row", gap: 9, alignItems: "center", borderRadius: 10, borderWidth: 1, borderColor: tint(c.danger, 0.6), backgroundColor: c.dangerBg }}>
+      <Icon name="alert" size={23} color={c.danger} /><View style={{ flex: 1 }}><T v="strong">Emergency signs come first</T><T v="small">Chest pain, trouble breathing, fainting or sudden balance change.</T></View><Icon name={flagPanel ? "chevron-up" : "chevron-down"} size={16} color={c.danger} />
+    </Pressable>
+    {flagPanel ? <View style={{ gap: 8 }}>
       <T v="strong">Any of these, for you or someone with you?</T>
-      <View style={{ gap: 8 }}>
-        {RED_FLAGS.map((f) => {
-          const on = flags.includes(f.id);
-          return (
-            <Pressable key={f.id} onPress={() => setFlags(flip(flags, f.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={f.ask} style={[styles.flag, { borderColor: on ? c.danger : c.line2, backgroundColor: on ? c.dangerBg : tint(c.surface2, 0.35) }]}>
-              <View style={[styles.box, { borderColor: on ? c.danger : c.line2, backgroundColor: on ? c.dangerSolid : "transparent" }]}>{on ? <Icon name="check" size={15} color="#FFFFFF" /> : null}</View>
-              <T v="body" style={{ flex: 1 }}>
-                {f.ask}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
-      {result && flags.length ? <TriageResult result={result} /> : null}
-      <T v="strong">Anything else you&apos;re noticing?</T>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {SYMPTOMS.map((s) => {
-          const on = symptoms.includes(s.id);
-          return (
-            <Pressable key={s.id} onPress={() => setSymptoms(flip(symptoms, s.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={s.label} style={[styles.chip, { borderColor: on ? tint(c.gold, 0.62) : c.line2, backgroundColor: on ? tint(c.gold, 0.2) : tint(c.surface2, 0.4) }]}>
-              <Icon name={s.icon} size={18} color={on ? c.gold2 : c.ink2} />
-              <T v="small" color={on ? (dark ? c.gold2 : c.ink) : c.ink2} style={{ fontSize: 14 }}>
-                {s.label}
-              </T>
-            </Pressable>
-          );
-        })}
-      </View>
+      {RED_FLAGS.map((f) => {
+        const on = flags.includes(f.id);
+        return <Pressable key={f.id} onPress={() => setFlags(flip(flags, f.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={f.ask} style={[styles.flag, { borderColor: on ? c.danger : c.line2, backgroundColor: on ? c.dangerBg : tint(c.surface2, 0.35) }]}><View style={[styles.box, { borderColor: on ? c.danger : c.line2, backgroundColor: on ? c.dangerSolid : "transparent" }]}>{on ? <Icon name="check" size={15} color="#FFFFFF" /> : null}</View><T v="body" style={{ flex: 1 }}>{f.ask}</T></Pressable>;
+      })}
+      {!flags.length ? <Btn icon="check" onPress={() => { setReviewed(true); setShowFlags(false); }}>None of these warning signs</Btn> : null}
+    </View> : null}
+    {result && flags.length ? <TriageResult result={result} /> : null}
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {primary.map((s) => {
+        const on = symptoms.includes(s.id);
+        const label = s.id === "balance" ? "Balance issues" : s.id === "fatigue" ? "Fatigue" : s.label;
+        return <Pressable key={s.id} onPress={() => setSymptoms(flip(symptoms, s.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={s.label} style={{ width: "31.6%", minHeight: 90, alignItems: "center", justifyContent: "center", gap: 5, padding: 8, borderRadius: 12, borderWidth: 1.2, borderColor: on ? c.accent : c.cardLine, backgroundColor: on ? tint(c.accent, 0.2) : c.card }}><Icon name={s.icon} size={32} color={on ? c.accent : c.ink2} /><T v="small" color={on ? c.ink : c.ink2} style={{ fontSize: 14, lineHeight: 18, textAlign: "center" }}>{label}</T></Pressable>;
+      })}
+      <Pressable onPress={() => setMoreSymptoms(!moreSymptoms)} accessibilityRole="button" accessibilityState={{ expanded: moreSymptoms }} style={{ width: "31.6%", minHeight: 90, alignItems: "center", justifyContent: "center", gap: 5, padding: 8, borderRadius: 12, borderWidth: 1.2, borderColor: c.cardLine, backgroundColor: c.card }}><Icon name="more" size={32} color={c.ink2} /><T v="small" style={{ fontSize: 14, lineHeight: 18, textAlign: "center" }}>Other symptoms</T></Pressable>
+    </View>
+    {moreSymptoms ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{SYMPTOMS.slice(5).map((s) => {
+      const on = symptoms.includes(s.id);
+      return <Pressable key={s.id} onPress={() => setSymptoms(flip(symptoms, s.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={s.label} style={[styles.chip, { minHeight: 44, borderColor: on ? tint(c.gold, 0.62) : c.line2, backgroundColor: on ? tint(c.gold, 0.2) : tint(c.surface2, 0.4) }]}><Icon name={s.icon} size={18} color={on ? c.gold2 : c.ink2} /><T v="small" color={on ? (dark ? c.gold2 : c.ink) : c.ink2}>{s.label}</T></Pressable>;
+    })}</View> : null}
+    {bloodPressure}
+    {flags.length || symptoms.length ? <>
       <Toggle label="I've been working or exercising hard" value={exerting} onChange={setExerting} />
-      {result && !flags.length ? <TriageResult result={result} /> : null}
-      {flags.length || symptoms.length ? (
-        <Btn
-          icon="refresh"
-          onPress={() => {
-            setFlags([]);
-            setSymptoms([]);
-            setExerting(false);
-          }}
-        >
-          Clear the check-in
-        </Btn>
-      ) : null}
-      <T v="hint">This compares what you tap with published first-aid and public-health guidance. It is not a diagnosis, it has not been reviewed by a clinician, and it can&apos;t examine you. If you think it is an emergency, it is: call 911.</T>
-    </Section>
-  );
+      {result && !flags.length && reviewed ? <TriageResult result={result} /> : null}
+      <Btn icon="refresh" onPress={() => { setFlags([]); setSymptoms([]); setExerting(false); setReviewed(false); setShowFlags(false); }}>Clear the check-in</Btn>
+    </> : null}
+    <Details summary="About this check-in"><T v="hint">This compares what you tap with published first-aid and public-health guidance. It is not a diagnosis, it has not been reviewed by a clinician, and it can&apos;t examine you. If you think it is an emergency, it is: call 911.</T></Details>
+  </View>;
 }
 
 const BP_TONE: Record<string, Tone> = { neutral: "neutral", notice: "notice", caution: "caution", warning: "danger", danger: "danger" };
@@ -499,26 +492,40 @@ function Fluids() {
 }
 
 export default function Health() {
-  return (
-    <View style={styles.page}>
-      <CheckIn />
-      <ActivityPanel />
-      <BloodPressure />
-      <Pulse />
-      <Glucose />
-      <Fluids />
-      <Section title="Field cards">
-        <CardLibrary groups={["Emergencies", "Heat and cold"]} />
-      </Section>
-      <Callout tone="neutral" icon="lock" title="Kept on this device">
-        <T v="small">Readings and check-ins stay in this app&apos;s storage on this phone. They are not sent to a server, to the weather sources or to a language model. Delete them in Settings. Status: {CLINICAL_REVIEW_STATE}.</T>
-      </Callout>
-    </View>
-  );
+  const { saved, world, place, c } = useStore();
+  const [panel, setPanel] = useState<"bp" | "pulse" | "glucose" | "fluids" | null>(null);
+  const bp = saved.health.bp[0];
+  const pulse = saved.health.pulse[0];
+  const glucose = saved.health.glucose[0];
+  const bpSummary = bp ? bpView(bp) : null;
+  const glucoseSummary = glucose ? glucoseView(glucose, world.now, saved.prefs.glucoseUnit) : null;
+  const fluids = fluidSummary(saved.health.fluids, world.now, place.zone, saved.prefs.fluid);
+  const readings = [
+    { id: "pulse" as const, icon: "heart", label: "Heart rate", value: pulse ? `${pulse.bpm} bpm` : "— bpm", sub: pulse ? relativeDay(pulse.sampleAt, world.now, place.zone) : "Log a measured pulse" },
+    { id: "glucose" as const, icon: "glucose", label: "Blood glucose", value: glucoseSummary?.valueText ?? "—", sub: glucoseSummary ? glucoseSummary.ageText : "Add your meter reading" },
+    { id: "fluids" as const, icon: "drop", label: "Fluids logged", value: saved.prefs.fluid.mode === "none" ? "—" : `${fluids.totalL.toFixed(2)} L`, sub: saved.prefs.fluid.mode === "none" ? "Tracking off" : "Today · entered by you" },
+  ];
+  const bpCard = <Pressable onPress={() => setPanel(panel === "bp" ? null : "bp")} accessibilityRole="button" accessibilityLabel={`Blood pressure: ${bp ? `${bp.systolic} over ${bp.diastolic}` : "no reading"}. Open cuff reading log.`} accessibilityState={{ expanded: panel === "bp" }} style={{ padding: 13, gap: 7, borderRadius: 12, borderWidth: 1, borderColor: panel === "bp" ? c.gold : c.cardLine, backgroundColor: c.card }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name="heart" size={27} color={c.hue.coral} /><T v="strong" style={{ flex: 1 }}>Blood Pressure <T v="small">(optional)</T></T><Icon name="chevron-right" size={17} color={c.ink2} /></View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 9 }}><T v="title" style={{ fontSize: 34, lineHeight: 41 }}>{bp ? `${bp.systolic} / ${bp.diastolic}` : "— / —"}</T><T v="small">mm Hg</T>{bpSummary ? <Tag tone={BP_TONE[bpSummary.tone] ?? "neutral"}>{bpSummary.label}</Tag> : null}</View>
+    <T v="hint">{bp ? `Entered by you · ${relativeDay(bp.takenAt, world.now, place.zone)} ${fmtClock(bp.takenAt, place.zone)}` : "Add a reading from your own cuff"}</T>
+  </Pressable>;
+  return <View style={styles.page}>
+    <CheckIn bloodPressure={bpCard} />
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{readings.map((r) => <Pressable key={r.id} onPress={() => setPanel(panel === r.id ? null : r.id)} accessibilityRole="button" accessibilityLabel={`${r.label}: ${r.value}. ${r.sub}. Open log.`} accessibilityState={{ expanded: panel === r.id }} style={{ width: "31.6%", minHeight: 112, padding: 11, gap: 4, borderRadius: 12, borderWidth: 1, borderColor: panel === r.id ? c.gold : c.cardLine, backgroundColor: c.card }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name={r.icon} size={21} color={r.id === "pulse" ? c.hue.coral : c.accent} /><T v="small" style={{ flex: 1, fontSize: 13 }}>{r.label}</T></View><T v="strong" style={{ fontSize: 20, lineHeight: 27 }}>{r.value}</T><T v="hint">{r.sub}</T></Pressable>)}</View>
+    {panel === "bp" || bpSummary?.urgent ? <BloodPressure /> : null}
+    {panel === "pulse" ? <Pulse /> : null}
+    {panel === "glucose" || (glucoseSummary && glucoseSummary.band !== "not-low") ? <Glucose /> : null}
+    {panel === "fluids" || fluids.over ? <Fluids /> : null}
+    <Disclosure title="Steps & miles traveled" icon="hike"><ActivityPanel /></Disclosure>
+    <Disclosure title="Health & first-aid field cards" icon="first-aid"><CardLibrary groups={["Emergencies", "Heat and cold"]} /></Disclosure>
+    <View style={{ padding: 12, flexDirection: "row", gap: 9, borderRadius: 12, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card }}><Icon name="lock" size={23} color={c.accent} /><View style={{ flex: 1, gap: 4 }}><T v="strong">Your privacy matters</T><T v="small">Readings stay in this app&apos;s storage on this phone. They are not sent to a server, weather sources or a language model.</T></View></View>
+    <Details summary="Clinical status & stored data"><T v="hint">Delete readings in Settings. Status: {CLINICAL_REVIEW_STATE}. Logs describe entered measurements; a normal number does not rule out an emergency.</T></Details>
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 16, paddingBottom: 36, gap: 14 },
+  page: { padding: 12, paddingBottom: 24, gap: 10 },
   flag: { flexDirection: "row", gap: 12, alignItems: "center", padding: 13, borderRadius: 14, borderWidth: 1 },
   box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },

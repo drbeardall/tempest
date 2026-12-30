@@ -1,4 +1,5 @@
-import { Linking, Platform, View } from "react-native";
+import { Linking, Platform, Pressable, View } from "react-native";
+import { Icon } from "./art";
 import { fmtClock, powerShouldConserve } from "./core";
 import { Btn, Callout, Details, KeyValue, Section, T, Wrap } from "./kit";
 import { useStore } from "./store";
@@ -13,6 +14,10 @@ export function ActivityPanel({ compact = false }: { compact?: boolean }) {
   const gpsRunning = s.gpsStatus === "active" || s.gpsStatus === "starting";
   const active = stepsRunning || gpsRunning;
   const distance = (us ? miles : km)?.toFixed(2) ?? "—";
+  if (compact) return <Pressable onPress={() => go("health")} accessibilityRole="button" accessibilityLabel={`Activity tracking. Session steps ${s.steps.total ?? "unavailable"}. GPS distance ${distance} ${us ? "miles" : "kilometers"}. Open Health.`} style={{ padding: 12, gap: 7, borderRadius: 12, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card }}>
+    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><Icon name="hike" size={22} color={c.gold} /><T v="strong" style={{ flex: 1 }}>Steps & miles traveled</T><Icon name="chevron-right" size={16} color={c.ink2} /></View>
+    <View style={{ flexDirection: "row", gap: 12 }}><View style={{ flex: 1 }}><T v="strong" style={{ fontSize: 24, lineHeight: 29 }}>{s.steps.total == null ? "—" : s.steps.total.toLocaleString()}</T><T v="hint">Session steps · {s.stepsStatus.replaceAll("-", " ")}</T></View><View style={{ flex: 1 }}><T v="strong" style={{ fontSize: 24, lineHeight: 29 }}>{distance} {us ? "mi" : "km"}</T><T v="hint">GPS distance · {s.distance.distanceM == null ? "not measured" : "approximate"}</T></View></View>
+  </Pressable>;
   return (
     <Section title="Steps and distance" lead="Real device readings for this session. Session steps are separate from GPS distance; neither is a daily total.">
       <View style={{ flexDirection: "row", gap: 16 }}>

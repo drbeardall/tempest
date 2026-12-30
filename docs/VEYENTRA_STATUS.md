@@ -1,24 +1,29 @@
 # Veyentra: implementation and verification status
 
-Updated **2026-12-30** for branch `feature/veyentra-astra-live-data`.
+Updated **2026-12-30** for branch `feature/veyentra-reference-ui`.
 
-**The current build uses live public environmental data, actual supported device readings, and explicit unavailable states. It includes the reference-inspired web and native interfaces, configurable refresh, power monitoring, regional pollen, session steps on supported phones, and foreground location distance. It has no runtime demo selector or recorded-data fallback.**
+**The interface has been rebuilt from the owner's supplied boards.** It opens directly into a compact brand header and gold Today / Explore / Guard / Navigate / Health tabs. The primary scenic panels display exact regions of the unmodified original images. The large welcome poster, desktop rail and decorative footer have been removed. Core live data, navigation, health logs, activity and power behavior are preserved.
 
-This is an engineering implementation with automated and browser verification. Physical-phone validation, clinical review, signed mobile distribution and notification delivery are still separate unfinished release tasks. Successful checks do not establish that the software is error-free.
+This is an engineering implementation with automated and browser verification. Physical-phone validation, clinical review, signed mobile distribution and notification delivery remain separate release tasks. Successful checks do not establish that software is error-free.
 
-## Publication checkpoint
+## Reference UI release checkpoint
 
-Build completion status: VERIFIED_ASTRA_SOURCE_AND_WEB
+Build completion status: VERIFIED_REFERENCE_UI_REBUILD
 
-| Item | Status at this document update |
+| Item | Verified result |
 | --- | --- |
-| Working branch | `feature/veyentra-astra-live-data` |
-| Combined final root verification | Completed: 210 unit tests, 14 browser tests, type/lint/build/artifact checks and rendered-page verification passed |
-| GitHub source and report | Delivery branch: [`feature/veyentra-astra-live-data`](https://github.com/drbeardall/tempest/tree/feature/veyentra-astra-live-data). The branch's commit history and review identify the exact source revision. |
-| Hosted update | **Published successfully** at [tempest-weather.drbeardall.chatgpt.site](https://tempest-weather.drbeardall.chatgpt.site), preserving owner-only access; the native publisher returned `succeeded` at 2026-12-30 09:13 UTC. |
+| Delivery branch | [`feature/veyentra-reference-ui`](https://github.com/drbeardall/tempest/tree/feature/veyentra-reference-ui) |
+| Root software checks | 210 unit tests, 18 browser tests, shared/web TypeScript, full lint, production Worker build, artifact validation, rendered document and static build passed |
+| Native software checks | 13 boundary tests, TypeScript, scoped lint and iOS/Android/web exports passed |
+| Visual evidence | Five web phone screens, tablet and desktop Today, plus five native-web screens at Standard and Largest text sizes; see [the gallery](../design/rebuilt/README.md) |
+| Original photographs | Both source-board copies are byte-identical to their supplied originals; the UI clips decorative scene regions only |
+| Live environmental capture | Actual weather, air and NWS responses returned HTTP 200; capture transport and limitations are recorded in the gallery reports |
+| Hosted application | [tempest-weather.drbeardall.chatgpt.site](https://tempest-weather.drbeardall.chatgpt.site), existing owner-only Site. **Published successfully** from Site source commit `2b162c6feeaab781af1f88242f26b42fbb88e1e3` at 2026-12-30 10:14 UTC. [Publication receipt](evidence/reference-ui-publication-2026-12-30.json). |
 | Signed iPhone/Android installation | Not produced or validated by JavaScript bundle export |
 
-The hosted build was made from Site source commit `fe1d2ee0892b6e3f22e393d18f1e9aaeed1da8e1`. Its saved version is `appgprj_6a62d63ffc2c8191b149f8002e197df2~appgver_04728681384081919f5c11e787458399`; its successful deployment ID is `appgdep_6b34cb20ebe481919a3e7085ba04e0c1`. This GitHub delivery adds the publication record to the same application source. The Site and GitHub have separate repository histories. Publication does not certify physical-device operation or medical accuracy.
+Automatic approval review blocked the post-publication browser redirect to the private authentication origin. Publication is confirmed by the Sites publisher; a fresh signed-in production browser check is not claimed. The managed preview and compiled app checks completed separately.
+
+[The rebuild audit](REFERENCE_UI_REBUILD.md) explains the reference comparison and corrections. [The verification record](evidence/reference-ui-verification-2026-12-30.json) separates source tests, actual HTTP responses, rendered UI and unverified hardware. The Site and GitHub retain separate repository histories. The previous release's publication receipt remains in `evidence/publication-2026-12-30.json`; the [final UI-rebuild receipt](evidence/reference-ui-publication-2026-12-30.json) records the successful new publication.
 
 ## What is implemented
 
@@ -27,14 +32,14 @@ The hosted build was made from Site source commit `fe1d2ee0892b6e3f22e393d18f1e9
 | Shared domain logic | `packages/core`: weather interpretation, sun/comfort windows, clothing and umbrella guidance, route-time and water-availability planning, packing, air, official alerts, coastal/water context, health checks, navigation, source evidence, power and location-distance filters |
 | Public data adapters | `packages/providers`: live Open-Meteo weather/air/pollen/marine, NWS alerts and NOAA CO-OPS tides; documented source coverage and access registry; sanitized public snapshot export |
 | Shared app behavior | `packages/app`: saved-state migration, live-only world selection, per-source refresh policy and entered-route planning |
-| Web | `app/` and `ui/`: Veyentra at `/`, with the earlier Tempest screen retained at `/classic`; responsive Today, Plan, Guard, Navigate, Health, Guide and Settings/Data & Power |
+| Web | `app/` and `ui/`: Veyentra at `/`, with the earlier Tempest screen retained at `/classic`; responsive Today, Explore, Guard, Navigate, Health, Guide and Settings/Data & Power |
 | Native | `mobile/`: Expo SDK 57/React Native application using the shared packages, native battery/heading/location interfaces and supported OS pedometer reports |
-| Reference UX | Owner-supplied scenery and brand assets, navy/teal/gold cards, readable numerical hierarchy, illustrated gear, compass, health and preparation screens; light/dark and reduced-motion controls |
+| Reference UX | Original-board scenic regions, compact gold top tabs, illustrated gear rows, route/water cards, smoke/coast panels, compass and six-tile health check-in; light/dark, enlarged text and reduced-motion controls |
 | Implementation brief | `docs/ASTRA_6_3_ULTRA_IMPLEMENTATION_PROMPT.md`: the requested Astra implementation prompt, including the actual capability and safety boundaries |
 
 Reference-board numbers and unsupported promises are not live data. The app does not reproduce the boards' wellness score, hydration percentage, low-crime verdict, guaranteed safest route, generic face-to-blood-pressure measurement or completed offline-map badge. Branding is defined in `config/brand.ts`; existing internal persistence and application identifiers are retained. Veyentra remains a working name without a claimed trademark clearance.
 
-Decorative mountain, coast and smoke imagery is illustrative. It is not a camera feed or evidence of current conditions. Artwork origin and crop details remain in `design/reference/README.md`; its older runtime-capability descriptions are superseded by this status document.
+Decorative mountain, coast and smoke imagery is illustrative. It is not a camera feed or evidence of current conditions. Artwork origin and crop details remain in `design/reference/README.md`; the new shared region map preserves the original photographic pixels instead of the previous flattened enlargement.
 
 ## Live data and coverage
 
@@ -128,7 +133,7 @@ A signed, installed standalone phone build can operate without the development l
 | Final combined root automated suite | **210/210 passed** on the final source |
 | Shared activity unit tests, included above | **12/12 passed**: genuine distance, zero vs unavailable, jitter, gaps, invalid/stale/future/out-of-order points, jumps, pause/resume/reset and immutability |
 | Native boundary tests | **13/13 passed**: device readings and step-session behavior |
-| Final combined browser suite | **14/14 passed** in the final cold run against frozen implementation source |
+| Final combined browser suite | **18/18 passed** against the final compiled reference-UI artifact; includes all prior flows plus first-viewport layout, expandable Plan controls, and 320/390px Largest text/light-theme checks |
 | Browser activity tests, included above | **4/4 passed**: explicit start/permission denial, actual accepted segments, pause/reset/late callbacks, hidden-app pause and poor-data filtering |
 | Repository lint | Passed with **zero warnings** |
 | Shared and web TypeScript | Passed |
@@ -136,14 +141,14 @@ A signed, installed standalone phone build can operate without the development l
 | Rendered-page test | **1/1 passed** |
 | Static build | Passed |
 | Native TypeScript, scoped lint and SDK compatibility | Passed; see `mobile/README.md` |
-| Native production JavaScript/assets | Final exact-source iOS, Android and web exports passed, including the Today missing-sun-data correction. Export verifies bundling, not physical installation or sensor hardware. |
-| Native-interface browser smoke | Passed at 390 × 844 for the documented live/source, refresh, power, health, navigation and activity controls; no page errors or horizontal overflow in those checks |
-| Actual unmocked web provider run | Weather, air and NWS requests returned **HTTP 200**, with **zero JavaScript page errors** in the observed browser run |
+| Native production JavaScript/assets | Final iOS, Android and web exports passed with the original-board scenery and revised native screens. Export verifies bundling, not physical installation or sensor hardware. |
+| Native-interface browser smoke | Ten final captures at 390 × 844: five tabs at Standard/Largest text; zero page or console errors, failed requests, horizontal overflow or broken image/SVG resources. Native boundary tests cover software sensor/session behavior. |
+| Actual unmocked web provider run | Weather, air and NWS requests returned **HTTP 200**; zero page errors in all five final phone captures. Direct managed-browser review also displayed current weather/air/NWS results. |
 | Actual Node provider run | Six live requests returned **HTTP 200**; finite/current normalized metadata and expected US pollen coverage gap recorded in the evidence file below |
 
 The live Node report is [`evidence/live-providers-2026-12-30.json`](evidence/live-providers-2026-12-30.json), completed **2026-12-30 08:50 UTC**. It checks named public sample places: Canby weather/air/NWS and unavailable US pollen, Paris regional pollen, and Newport marine/tides. These are real response checks, not app seed data. A success at that time does not establish future provider availability or field accuracy.
 
-The actual browser report is [`evidence/live-browser-2026-12-30.json`](evidence/live-browser-2026-12-30.json), checked **2026-12-30 09:10 UTC**. The Canby screen rendered the returned weather, including 42°F at that check; the three active environmental sources returned HTTP 200 and the page-error list was empty. The report also retains two aborted superseded development requests, followed by successful replacement requests. This was isolated Chromium with the documented test-environment proxy configuration, not physical-phone or hosted-production validation.
+Final visual/capture evidence is in [`design/rebuilt`](../design/rebuilt/README.md). Screenshots contain actual returned environmental values, empty personal records, and honest unsupported states. The test runner fulfills the compiled app from disk; screenshot-only requests to an allowlist of public environmental APIs are relayed through curl using the executor-provided proxy and CA, retaining TLS verification and exact current response bytes/status. This avoids changing the shared trust store and is separate from direct managed-browser review. It is not a product proxy or stored fallback. The earlier browser run remains in `evidence/live-browser-2026-12-30.json` as historical evidence.
 
 The browser activity and native device-boundary tests simulate platform events to verify software behavior. They do not replace physical iPhone/Android sensor tests. No automated test count should be presented as a guarantee of zero defects.
 

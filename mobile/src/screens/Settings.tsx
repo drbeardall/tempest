@@ -46,9 +46,6 @@ export default function Settings() {
           onChange={(textScale) => patch({ settings: { ...settings, textScale } })}
         />
         <T v="hint">Your phone&apos;s own text-size setting is respected as well.</T>
-        <Btn icon="today" onPress={() => patch({ welcomed: undefined })}>
-          Show the welcome screen again
-        </Btn>
       </Section>
 
       <Section title="About you" lead="These shape the advice. Each one is something you tell the app: nothing here is guessed from your behavior.">
@@ -59,7 +56,7 @@ export default function Settings() {
           <View style={[styles.input, { borderColor: c.line2, backgroundColor: c.surface }]}>
             <TextInput value={saved.name} onChangeText={(name) => patch({ name: name.slice(0, 40) })} autoComplete="given-name" accessibilityLabel="What should Veyentra call you? Optional" placeholderTextColor={c.ink3} style={{ flex: 1, fontFamily: FONT.ui, fontSize: 16 * scale, color: c.ink, paddingVertical: 10 }} />
           </View>
-          <T v="hint">Optional. Used for the greeting on Today. It stays on this phone.</T>
+          <T v="hint">Optional profile label. It stays on this phone.</T>
         </View>
         <Chips
           label="Units"

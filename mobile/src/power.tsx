@@ -1,6 +1,7 @@
 import * as Battery from "expo-battery";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Platform, View } from "react-native";
+import { AppState, Platform, Pressable, View } from "react-native";
+import { Icon } from "./art";
 import type { PowerSample } from "./core";
 import { batteryAdvice, fmtClock, summarizePower } from "./core";
 import { nativePowerLabel, nativePowerSample } from "./power-reading";
@@ -74,6 +75,13 @@ export function PowerMonitor({ compact = false }: { compact?: boolean }) {
   const stale = world.now - power.at > 2 * 60_000;
   const advice = batteryAdvice({ usesCgm: saved.prefs.usesCgm, usesHearingDevice: saved.usesHearingDevice, levelPct: pct });
   const trend = summarizePower(powerHistory, world.now);
+  if (compact) return <View style={{ gap: 8 }}>
+    <Pressable onPress={() => go("more")} accessibilityRole="button" accessibilityLabel={`Phone power monitor. ${pct == null ? "Battery unavailable" : `${pct}% battery`}. Open power settings.`} style={{ minHeight: 72, padding: 12, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card }}>
+      <Icon name="battery" size={28} color={pct != null && pct <= 20 ? c.caution : c.accent} /><View style={{ flex: 1, gap: 2 }}><T v="strong">Phone power</T><T v="hint">{pct == null ? "Reading unavailable on this device" : `${stale ? "Last reading" : "Read"} ${fmtClock(power.at, place.zone)} · Saver ${power.lowPowerMode == null ? "unknown" : power.lowPowerMode ? "on" : "off"}`}</T></View><T v="strong" style={{ fontSize: 26, lineHeight: 31 }}>{pct == null ? "—" : `${pct}%`}</T><Icon name="chevron-right" size={16} color={c.ink2} />
+    </Pressable>
+    {pct != null && pct <= 20 ? <Callout tone="caution" icon="battery" title="Battery is low"><T v="small">Connect a charged power bank when possible. Keep essential communication and medical-device connections working.</T></Callout> : null}
+    {advice.conflict ? <Callout tone="caution" icon="alert" title="Keep essential connections"><T v="small">{advice.conflict}</T></Callout> : null}
+  </View>;
   return (
     <Section title="Phone power monitor" lead="Readings from this phone, refreshed while Veyentra is open.">
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>

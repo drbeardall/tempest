@@ -64,9 +64,9 @@ Keep brand text configurable. Do not change persistent app identity or signing i
 
 ## 4. One navigation system across the boards
 
-Use five primary destinations: **Today · Plan · Guard · Navigate · Health**. Plan incorporates the boards' Explore/trail workflows. Guard incorporates Safety and environmental notices. Navigate contains map and compass modes. Health incorporates Wellness. Provide a global Guide action, and put History, Data & Power, privacy and advanced preferences in a predictable secondary menu.
+Use five primary destinations: **Today · Explore · Guard · Navigate · Health**. The internal `plan` route is displayed as Explore and contains the trail workflows. Guard incorporates Safety and environmental notices. Navigate contains map and compass modes. Health incorporates Wellness. Provide a global Guide action, and put History, Data & Power, privacy and advanced preferences in a predictable secondary menu.
 
-On phones, use a persistent bottom navigation bar with gold active icons/text and a branded top header. Avoid competing top and bottom primary tab systems. Keep alert access and emergency help reachable. On tablet and desktop, adapt the same destinations to a rail or compact header. Preserve back behavior and deep links.
+The owner's December 30 visual correction is binding: use one compact top navigation system immediately beneath a 54-pixel brand header, with gold active icons/text. Do not add a bottom primary bar or a desktop side rail. Keep alert access and emergency help in the header. Tablet and desktop retain that compact header and use balanced content columns below. Preserve back behavior and deep links. Open directly into Today; do not put the promotional poster, a feature-pitch welcome, or a large footer between the user and the working interface.
 
 Every chevron opens a useful detail. Every action has a real outcome, loading state, failure state and accessible label. Unsupported actions explain the missing capability. A button that only produces a decorative toast does not complete a feature.
 
@@ -220,7 +220,7 @@ Use established secure platform storage and libraries where appropriate. Treat w
 
 Target WCAG 2.2 AA for the web and native accessibility conventions. Verify text contrast, meaningful non-text contrast, visible focus, labels, reading order, keyboard operation, screen readers and text enlargement. Use touch targets of at least 44–48 logical pixels as a product target. Color must not be the only warning signal. Respect reduced motion and platform safe areas.
 
-At phone widths, preserve the large hero and clear single-column priorities. At tablet widths, use the reference's wide hero, two-column awareness/recommendation cards and shortcut row. At desktop, use an intentional rail and multi-column composition. Test 320, 390, 430, 768, 1024 and 1440-pixel web widths without horizontal page overflow.
+At phone widths, preserve the reference screen's short scenic strip (about 184 logical pixels), large temperature, four illustrated gear rows and three small forecast indicators. Keep useful content within the opening phone viewport instead of turning the photo into a full-screen hero. At tablet and desktop widths, use the same top navigation, an approximately 230-pixel scenic band, and balanced content columns. Do not create a side rail or decorative footer. Test 320, 390, 430, 768, 1024 and 1440-pixel web widths without horizontal page overflow. Follow `docs/REFERENCE_UI_REBUILD.md` for the corrected screen mapping and compare the actual first viewport against the supplied phone content, not the surrounding marketing poster.
 
 Cache only permitted public app assets and optional user-approved snapshots. Do not cache sensitive health/API responses in the service worker. Offline instructions and checklists must remain distinct from current alerts. Verify a real offline reload; a service-worker registration alone proves nothing. If offline functionality is unavailable, state that accurately.
 

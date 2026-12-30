@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-12-30T10:13:14.906Z",
+  "status": "passed",
+  "total": 18,
+  "passed": 18,
+  "failed": 0,
+  "durationSeconds": 31.7,
+  "artifact": "preview/dist",
+  "artifactJavaScriptSha256": "1fa3d75d2c06bda1757a4b47f8d8bc56860b91a40dcf9ca312f6b728ea123dee",
+  "command": "VEYENTRA_TEST_BASE_URL=http://127.0.0.1:4173 VEYENTRA_TEST_STATIC_DIR=preview/dist PLAYWRIGHT_CHROMIUM_EXECUTABLE=/tmp/chromium npx playwright test --reporter=list",
+  "transport": "Compiled app files fulfilled only for the app origin; no listening server. Test-specific environmental and sensor doubles are confined to acceptance tests.",
+  "coverage": [
+    "Navigation destination search, map consent and routing handoff",
+    "Absolute versus relative compass heading, stop and denied permission",
+    "GPS distance acceptance, pause/reset/hidden-app lifecycle and rejected fixes",
+    "Battery values and adjustable refresh, official-alert interval preservation",
+    "Historical preference migration cannot activate invented conditions",
+    "Pulse source/time retention and no fabricated camera measurement",
+    "US unavailable pollen and supported European species units",
+    "All primary phone compositions and actual editable Plan controls",
+    "Dark-theme 390px accessibility plus light-theme largest-text 320px and 390px, no horizontal overflow"
+  ],
+  "limits": [
+    "Not physical iPhone/Android sensor verification",
+    "Current live environmental response captures are separate from mocked-provider acceptance tests"
+  ],
+  "fixesVerified": [
+    "Compact navigation label stays within its hit target at large text",
+    "Route statistics wrap instead of overlapping at 320px",
+    "Health symptom and activity labels no longer overflow at large text"
+  ]
+}

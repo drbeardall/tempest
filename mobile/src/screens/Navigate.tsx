@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { useEffect, useRef, useState } from "react";
-import { AppState, Image, Linking, Share, StyleSheet, TextInput, View } from "react-native";
+import { AppState, Linking, Share, Pressable, StyleSheet, TextInput, View } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import {
   BEARING_CAVEAT,
@@ -26,11 +26,12 @@ import type { CoordFormat, HeadingSample } from "../core";
 import { Icon } from "../art";
 import { Btn, Bullets, Callout, Chips, Details, Figure, KeyValue, LinkBtn, Note, Section, Sources, T, Wrap } from "../kit";
 import { useDiagram } from "../sheets";
-import { SCENES } from "../scenes";
+import { SceneArtwork } from "../SceneArtwork";
 import { useStore } from "../store";
 import { FONT } from "../theme";
 import { nativeCalibrationLabel, nativeHeadingSample } from "../heading-reading";
 import { PowerMonitor } from "../power";
+import { Disclosure } from "../Reference";
 
 const FORMATS: { value: CoordFormat; label: string }[] = [
   { value: "dd", label: "Decimal" },
@@ -45,7 +46,7 @@ function Dial({ heading, needle }: { heading: number | null; needle: boolean }) 
   const gold = "#F2B760";
   const gold2 = "#FFD98A";
   return (
-    <Svg viewBox="0 0 240 240" width={228} height={228} accessible accessibilityRole="image" accessibilityLabel={on ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
+    <Svg viewBox="0 0 240 240" width={216} height={216} accessible accessibilityRole="image" accessibilityLabel={on ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
       <Circle cx={120} cy={120} r={112} fill="#051019" fillOpacity={0.68} stroke={gold} strokeOpacity={on ? 1 : 0.55} strokeWidth={2.5} />
       <Circle cx={120} cy={120} r={84} fill="none" stroke={gold} strokeOpacity={0.3} strokeWidth={1} />
       <G rotation={on ? -heading : 0} origin="120, 120" opacity={on ? 1 : 0.5}>
@@ -77,6 +78,7 @@ function Compass() {
   const [state, setState] = useState<"idle" | "starting" | "on" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [calibration, setCalibration] = useState<number | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
   const sensor = useRef<{ session: number; subscription: Location.LocationSubscription | null }>({ session: 0, subscription: null });
   const last = useRef(0);
 
@@ -142,35 +144,26 @@ function Compass() {
     setSample(null);
   };
   const view = headingView(state === "on" ? sample : null, clock);
-  return (
-    <Section title="Compass">
-      <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 16, borderRadius: 18, borderWidth: 1, borderColor: c.cardLine, overflow: "hidden" }}>
-        {/* eslint-disable-next-line jsx-a11y/alt-text -- decoration behind the dial, which carries its own label */}
-        <Image source={SCENES["vista-river"]} resizeMode="cover" accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(4,12,20,0.32)" }]} />
-        {/* in its own view so it stacks above the picture on the web build as it does on a phone */}
-        <View>
-          <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
-        </View>
-      </View>
-      <T v="strong">{view.text}</T>
-      <T v="lead">{view.detail}</T>
-      {calibration != null && state === "on" ? <T v="small">{nativeCalibrationLabel(calibration)} reported by the phone. This is a calibration class, not a measured ± degree error.</T> : null}
+  return <View style={{ borderRadius: 13, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card, overflow: "hidden" }}>
+    <View style={{ paddingLeft: 13, paddingRight: 2, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 9 }}><Icon name="compass" size={23} color={c.accent} /><T v="h2" style={{ flex: 1, fontSize: 21, lineHeight: 27 }}>Compass</T><Pressable onPress={() => setShowDetails(!showDetails)} accessibilityRole="button" accessibilityLabel="Compass accuracy and sensor details" accessibilityState={{ expanded: showDetails }} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name="info" size={19} color={c.ink2} /></Pressable></View>
+    <View style={{ alignItems: "center", justifyContent: "center", paddingVertical: 4, minHeight: 224, overflow: "hidden" }}>
+      <SceneArtwork scene="vista-river" />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(4,12,20,0.32)" }]} />
+      <View><Dial heading={sample?.heading ?? null} needle={view.showNeedle} /></View>
+    </View>
+    <View style={{ padding: 12, gap: 8 }}>
+      {state === "on" ? <T v="strong">{view.text}</T> : null}
       {calibration === 1 && state === "on" ? <Note>Low calibration: move away from magnets, vehicles and metal. Do not use this for a fine bearing.</Note> : null}
-      {state === "on" ? (
-        <Btn icon="stop" onPress={stop}>
-          Stop the compass
-        </Btn>
-      ) : (
-        <Btn icon="compass" kind="primary" onPress={() => void start()} disabled={state === "starting"}>
-          {state === "starting" ? "Starting…" : "Start the compass"}
-        </Btn>
-      )}
+      {state === "on" ? <Btn icon="stop" onPress={stop}>Stop the compass</Btn> : <Btn icon="compass" kind="primary" onPress={() => void start()} disabled={state === "starting"}>{state === "starting" ? "Starting…" : "Start the compass"}</Btn>}
       {error ? <Note>{error}</Note> : null}
-      <T v="hint">The readout identifies true or magnetic north as supplied by the phone. Sensors drift near cars, steel, power lines and magnets in cases. The compass stops when the app leaves the foreground; tap to start it again.</T>
-      <Sources ids={["S22"]} />
-    </Section>
-  );
+      {showDetails ? <View style={{ gap: 8 }}>
+        <T v="small">{view.detail}</T>
+        {calibration != null && state === "on" ? <T v="small">{nativeCalibrationLabel(calibration)} reported by the phone. This is a calibration class, not a measured ± degree error.</T> : null}
+        <T v="hint">The readout identifies true or magnetic north as supplied by the phone. Sensors drift near cars, steel, power lines and magnets in cases. The compass stops when the app leaves the foreground; tap to start it again.</T><Sources ids={["S22"]} />
+      </View> : null}
+    </View>
+  </View>;
+
 }
 
 function Position() {
@@ -376,34 +369,37 @@ function MapHandoff() {
   );
 }
 
+function Readiness() {
+  const { saved, setPlan, power, c } = useStore();
+  const rows = [{ id: "power", label: "Power bank & cable (charged)" }, { id: "whistle", label: "Whistle" }, { id: "headlamp", label: "Headlamp / reflective gear" }, { id: "trip-plan", label: "Trip plan left with someone" }];
+  const pct = power.level == null ? null : Math.round(power.level * 100);
+  return <View style={{ padding: 12, gap: 3, borderRadius: 13, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card }}>
+    <View style={{ flexDirection: "row", gap: 9, alignItems: "center", marginBottom: 5 }}><Icon name="bag" size={23} color={c.gold} /><T v="strong">Readiness Checklist</T></View>
+    <View style={{ minHeight: 43, flexDirection: "row", alignItems: "center", gap: 10 }}><Icon name="battery" size={22} color={c.accent} /><T v="small" style={{ flex: 1 }}>Phone battery</T><T v="strong">{pct == null ? "Unavailable" : `${pct}%`}</T></View>
+    {rows.map((row) => {
+      const on = saved.plan.packed.includes(row.id);
+      return <Pressable key={row.id} onPress={() => setPlan({ packed: on ? saved.plan.packed.filter((id) => id !== row.id) : [...saved.plan.packed, row.id] })} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 21, height: 21, borderWidth: 1.5, borderRadius: 4, borderColor: on ? c.accent : c.line2, backgroundColor: on ? c.accentBg : "transparent", alignItems: "center", justifyContent: "center" }}>{on ? <Icon name="check" size={15} color="#FFF" /> : null}</View><T v="small" style={{ flex: 1 }}>{row.label}</T></Pressable>;
+    })}
+    <T v="hint">Gear checks are your confirmation. Veyentra cannot inspect your equipment.</T>
+  </View>;
+}
+
 export default function Navigate() {
   const { open } = useStore();
-  return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 36, gap: 14 }}>
-      <Lost />
-      <MapHandoff />
-      <Position />
-      <Compass />
-      <Bearing />
-      <CheckIn />
-      <PowerMonitor />
-      <Section title="At a railroad crossing">
-        <Bullets items={CROSSING_PROMPT} ordered />
-        <Note>{NO_TRAIN_DETECTION}</Note>
-        <LinkBtn icon="train" onPress={() => open({ kind: "card", id: "crossing" })}>
-          Railroad crossing card
-        </LinkBtn>
-      </Section>
-      <Section title="Before you lose signal">
-        <Bullets
-          items={[
-            "This build has no maps. Download the area in your map app and open it in airplane mode to prove it works.",
-            "The field cards, the lost-mode steps and your packing list are part of the app and need no connection.",
-            "The forecast shown is the last one fetched, with its time. It is not updated without a connection.",
-            "Tell someone your route and your turn-around time before you go: Plan can share a page to leave with them.",
-          ]}
-        />
-      </Section>
-    </View>
-  );
+  return <View style={{ padding: 12, paddingBottom: 24, gap: 10 }}>
+    <Compass />
+    <Disclosure title="Map, directions & position" icon="map"><MapHandoff /><Position /></Disclosure>
+    <Readiness />
+    <Lost />
+    <Disclosure title="Bearing to a place" icon="compass"><Bearing /></Disclosure>
+    <Disclosure title="Check in with someone" icon="share"><CheckIn /></Disclosure>
+    <Disclosure title="Phone power & battery settings" icon="battery"><PowerMonitor /></Disclosure>
+    <Disclosure title="Railroad crossing awareness" icon="train"><Bullets items={CROSSING_PROMPT} ordered /><Note>{NO_TRAIN_DETECTION}</Note><LinkBtn icon="train" onPress={() => open({ kind: "card", id: "crossing" })}>Railroad crossing card</LinkBtn></Disclosure>
+    <Disclosure title="Before you lose signal" icon="map"><Bullets items={[
+      "This build has no maps. Download the area in your map app and open it in airplane mode to prove it works.",
+      "The field cards, the lost-mode steps and your packing list are part of the app and need no connection.",
+      "The forecast shown is the last one fetched, with its time. It is not updated without a connection.",
+      "Tell someone your route and your turn-around time before you go: Plan can share a page to leave with them.",
+    ]} /></Disclosure>
+  </View>;
 }

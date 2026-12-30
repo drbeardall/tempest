@@ -6,9 +6,10 @@ import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Art, Icon } from "./art";
-import { ACTION_LABEL, SCENE_ALT, evidence } from "./core";
+import { ACTION_LABEL, evidence } from "./core";
 import type { Action, Diagram, SceneKey } from "./core";
-import { PIECES, SCENES } from "./scenes";
+import { PIECES } from "./scenes";
+import { SceneArtwork } from "./SceneArtwork";
 import type { PieceKey } from "./scenes";
 import { useStore } from "./store";
 import { FONT, tint, toneColors } from "./theme";
@@ -43,19 +44,19 @@ type Variant = "body" | "small" | "hint" | "strong" | "h2" | "h3" | "title" | "l
 export function T({ v = "body", color, style, children, numberOfLines }: { v?: Variant; color?: string; style?: StyleProp<TextStyle>; children: ReactNode; numberOfLines?: number }) {
   const { c, scale } = useStore();
   const base: Record<Variant, TextStyle> = {
-    body: { fontFamily: FONT.ui, fontSize: 15, lineHeight: 22, color: c.ink },
+    body: { fontFamily: FONT.ui, fontSize: 16, lineHeight: 22, color: c.ink },
     small: { fontFamily: FONT.ui, fontSize: 14, lineHeight: 20, color: c.ink2 },
     hint: { fontFamily: FONT.ui, fontSize: 13, lineHeight: 18, color: c.ink3 },
-    strong: { fontFamily: FONT.semi, fontSize: 15, lineHeight: 21, color: c.ink },
+    strong: { fontFamily: FONT.semi, fontSize: 16, lineHeight: 21, color: c.ink },
     h2: { fontFamily: FONT.headSemi, fontSize: 18.5, lineHeight: 24, letterSpacing: -0.2, color: c.ink },
     h3: { fontFamily: FONT.semi, fontSize: 15, lineHeight: 20, color: c.ink },
     title: { fontFamily: FONT.head, fontSize: 22.5, lineHeight: 28, letterSpacing: -0.3, color: c.ink },
     lead: { fontFamily: FONT.ui, fontSize: 15, lineHeight: 22, color: c.ink2 },
     label: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: c.ink3 },
   };
-  const b = base[v];
+  const b = StyleSheet.flatten([base[v], color ? { color } : null, style]);
   return (
-    <Text numberOfLines={numberOfLines} style={[b, { fontSize: (b.fontSize ?? 15) * scale, lineHeight: (b.lineHeight ?? 22) * scale }, color ? { color } : null, style]}>
+    <Text numberOfLines={numberOfLines} style={{ ...b, fontSize: (b.fontSize ?? 15) * scale, lineHeight: (b.lineHeight ?? 22) * scale }}>
       {children}
     </Text>
   );
@@ -82,7 +83,7 @@ export function ActionTag({ action, short }: { action: Action; short?: string })
 
 /** The look of a card: a deep teal fill with a lit edge and a soft shadow. */
 export function cardStyle(c: Palette): ViewStyle {
-  return { backgroundColor: c.card, borderColor: c.cardLine, shadowColor: "#000000", shadowOpacity: 0.28, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
+  return { backgroundColor: c.card, borderColor: c.cardLine, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 };
 }
 
 /** Splits "rgba(r,g,b,a)" into a colour and an opacity: gradient stops take them separately. */
@@ -203,8 +204,7 @@ export function PicCard({ scene, title, detail, on, onLabel, onPress }: { scene:
   const { c } = useStore();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: Boolean(on) }} accessibilityLabel={`${title}. ${detail}${on && onLabel ? `. ${onLabel}` : ""}`} style={{ height: 116, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? c.gold : c.cardLine, overflow: "hidden", justifyContent: "flex-end" }}>
-      {/* eslint-disable-next-line jsx-a11y/alt-text -- decoration: the card's label names the choice */}
-      <Image source={SCENES[scene]} resizeMode="cover" accessible={false} importantForAccessibility="no" style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} />
+      <SceneArtwork scene={scene} />
       <Fade from="rgba(4,12,20,0.05)" to="rgba(4,12,20,0.8)" start={0.2} />
       <View style={{ padding: 12, gap: 1 }}>
         <Text style={{ fontFamily: FONT.headSemi, fontSize: 16.5, lineHeight: 21, color: "#FFFFFF" }}>{title}</Text>
@@ -229,7 +229,7 @@ export function PageHead({ title, lead, scene, icon, topInset = 0 }: { title: st
     <View style={{ minHeight: scene ? 196 + topInset : 96 + topInset, justifyContent: "flex-end", backgroundColor: scene ? "#0A1826" : "transparent" }}>
       {scene ? (
         <>
-          <Image source={SCENES[scene]} resizeMode="cover" alt={SCENE_ALT[scene]} style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]} />
+          <SceneArtwork scene={scene} />
           <Fade from="rgba(4,12,20,0.12)" to="rgba(4,12,20,0.62)" start={0.3} />
         </>
       ) : null}
@@ -295,8 +295,8 @@ export function Section({ title, aside, lead, children, banner }: { title: strin
   return (
     <View style={[styles.section, cardStyle(c)]} accessibilityLabel={title}>
       {banner ? (
-        <View style={{ height: 132, marginHorizontal: -17, marginTop: -17, borderTopLeftRadius: 21, borderTopRightRadius: 21, overflow: "hidden" }}>
-          <Image source={SCENES[banner]} resizeMode="cover" alt={SCENE_ALT[banner]} style={{ width: "100%", height: "100%" }} />
+        <View style={{ height: 112, marginHorizontal: -12, marginTop: -12, borderTopLeftRadius: 12, borderTopRightRadius: 12, overflow: "hidden" }}>
+          <SceneArtwork scene={banner} />
           <Fade from={tint(c.card, 0)} to={c.card} start={0.45} />
         </View>
       ) : null}
@@ -600,19 +600,19 @@ export function BigNumber({ label, value, sub }: { label: string; value: string;
 
 const styles = StyleSheet.create({
   tag: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, alignSelf: "flex-start", maxWidth: "100%" },
-  section: { gap: 12, padding: 17, borderRadius: 22, borderWidth: 1 },
+  section: { gap: 10, padding: 12, borderRadius: 13, borderWidth: 1 },
   sectionHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
   row: { flexDirection: "row", gap: 13, paddingVertical: 13, alignItems: "flex-start" },
   rowIcon: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1 },
   chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   toggle: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1 },
-  callout: { flexDirection: "row", gap: 12, padding: 15, borderRadius: 18, borderWidth: 1 },
+  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1 },
+  callout: { flexDirection: "row", gap: 10, padding: 12, borderRadius: 12, borderWidth: 1 },
   kv: { flexDirection: "row", gap: 14, paddingVertical: 9 },
   details: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46 },
   input: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 46, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1 },
-  link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 30, alignSelf: "flex-start" },
+  link: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, alignSelf: "flex-start" },
   sheetHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, paddingBottom: 12 },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22 },
 });

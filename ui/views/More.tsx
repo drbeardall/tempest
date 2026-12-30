@@ -53,11 +53,6 @@ export default function More() {
           onChange={(textScale: Settings["textScale"]) => setSettings({ textScale })}
         />
         <Toggle label="Reduce motion" detail="Stops the picture's slow arrival, the falling rain and the sheet animations." checked={settings.motion === "reduce"} onChange={(on) => setSettings({ motion: on ? "reduce" : "system" })} />
-        <div>
-          <Button icon="today" onClick={() => patch({ welcomed: undefined })}>
-            Show the welcome screen again
-          </Button>
-        </div>
       </Section>
 
       <Section title="About you" lead="These shape the advice. Each one is something you tell the app: nothing here is guessed from your behavior.">
@@ -67,7 +62,7 @@ export default function More() {
             <input id="vy-name" type="text" autoComplete="given-name" maxLength={40} value={saved.name} onChange={(e) => patch({ name: e.target.value })} aria-describedby="vy-name-h" />
           </div>
           <span className="vy-hint" id="vy-name-h">
-            Optional. Used for the greeting on Today. It stays on this device.
+            Optional. Personalizes your daily insight on Today. It stays on this device.
           </span>
         </div>
         <Chips

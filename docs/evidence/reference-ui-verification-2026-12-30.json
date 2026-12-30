@@ -1,0 +1,77 @@
+{
+  "checked_on": "2026-12-30",
+  "branch": "feature/veyentra-reference-ui",
+  "passes": [
+    {
+      "name": "Source, regression and production checks",
+      "unit_tests": 210,
+      "unit_failures": 0,
+      "typecheck": "passed",
+      "repository_lint": "passed; zero errors or warnings",
+      "worker_build": "passed",
+      "artifact_validation": "passed",
+      "rendered_document_tests": 1,
+      "static_build": "passed"
+    },
+    {
+      "name": "Web interaction, visual composition and accessibility",
+      "browser_tests": 18,
+      "browser_failures": 0,
+      "phone_sizes": [
+        320,
+        390
+      ],
+      "large_text_scale": 1.3,
+      "light_theme": "passed",
+      "compass_map_pollen_activity_power_health_persistence": "covered by acceptance suite",
+      "direct_managed_preview": "reviewed Today, Explore, Guard, Navigate and Health"
+    },
+    {
+      "name": "Native exports and rendering",
+      "boundary_tests": 13,
+      "boundary_failures": 0,
+      "platform_exports": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "typecheck": "passed",
+      "scoped_lint": "passed; zero errors or warnings",
+      "rendered_screens": 10,
+      "viewport": [
+        390,
+        844
+      ],
+      "text_sizes": [
+        "Standard",
+        "Largest"
+      ],
+      "page_errors": 0,
+      "console_errors": 0,
+      "horizontal_overflow": 0,
+      "broken_image_resources": 0
+    }
+  ],
+  "live_capture": {
+    "providers": [
+      "Open-Meteo weather",
+      "CAMS air via Open-Meteo",
+      "NWS active alerts"
+    ],
+    "statuses": [
+      200,
+      200,
+      200
+    ],
+    "test_transport": "Allowlisted live HTTPS relay using supplied proxy/CA with TLS verification; exact current response bytes and status, not fixtures",
+    "web_report": "../../design/rebuilt/web-phone-capture-report.json",
+    "native_report": "../../design/rebuilt/native-render-report.json"
+  },
+  "limitations": [
+    "Physical iPhone/Android sensor operation not validated by browser tests",
+    "JavaScript exports are not signed mobile installers",
+    "Clinical review and remote push/background delivery remain separate release tasks",
+    "Current US pollen and water-quality access gaps remain visible"
+  ],
+  "privacy": "Captures use fresh anonymous storage without health records, route inputs or sensor permission fixtures."
+}

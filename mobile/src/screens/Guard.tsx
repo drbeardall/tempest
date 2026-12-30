@@ -3,6 +3,7 @@ import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { Icon } from "../art";
 import {
   AQI_CATEGORIES,
+  ACTION_RANK,
   HOUR,
   RESPIRATOR_LIMITS,
   RUNOFF_NOTE,
@@ -32,6 +33,7 @@ import { useStore } from "../store";
 import { toneColors } from "../theme";
 import type { Tone } from "../theme";
 import { PollenPanel } from "../pollen";
+import { Disclosure, PhotoHeading } from "../Reference";
 
 const AQI_TONE: Record<AqiCategory["tone"], Tone> = { ok: "neutral", notice: "notice", caution: "caution", warning: "danger", danger: "danger" };
 const AQI_COLORS: Record<string, string> = { good: "#4CAF6D", moderate: "#E8C33A", usg: "#F08A3C", unhealthy: "#DA4B43", "very-unhealthy": "#8F5AA8", hazardous: "#7B2B3A" };
@@ -237,19 +239,53 @@ function Home() {
   );
 }
 
-export default function Guard() {
-  return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 36, gap: 14 }}>
-      <NotLiveNote />
-      <Alerts />
-      <Coast />
-      <Air />
-      <PollenPanel />
-      <Water />
-      <Home />
-      <Section title="Field cards" lead="Short cards for the moments when reading is hard. Signs first, then what to do.">
-        <CardLibrary />
-      </Section>
+function GuardOverview() {
+  const { world, place, saved, c, open } = useStore();
+  const aqi = world.air?.current.usAqi ?? null;
+  const cat = aqi == null ? null : aqiCategory(aqi);
+  const panels = coastPanels(world, saved.prefs);
+  const coast = [...panels].sort((a, b) => ACTION_RANK[b.action] - ACTION_RANK[a.action])[0];
+  const water = waterFinding(world.water, "water-contact");
+  const source = world.air ? sourceLine(world.air.prov, world.now, place.zone) : null;
+  return <>
+    <View style={{ borderRadius: 13, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card, overflow: "hidden" }}>
+      <PhotoHeading scene="smoke-forest" title="Air Quality & Smoke" height={108} />
+      <View style={{ padding: 13, gap: 9 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 94, height: 94, borderRadius: 47, borderWidth: 5, borderColor: cat ? AQI_COLORS[cat.key] : c.line2, alignItems: "center", justifyContent: "center" }}><T v="hint">US AQI</T><T v="title" style={{ fontSize: 36, lineHeight: 40 }}>{aqi == null ? "—" : Math.round(aqi)}</T></View>
+          <View style={{ flex: 1, gap: 4 }}><T v="h3">{cat?.label ?? "Not available"}</T><T v="small">{world.air?.prov.kind === "model" ? "Modeled for this area" : world.air ? "Source-reported air quality" : "No current source reading"}</T></View>
+        </View>
+        <T v="small">{cat ? (saved.prefs.airSensitive ? cat.sensitive : cat.general) : "Unknown is not good air. If you can see or smell smoke, treat the air as poor."}</T>
+        {source ? <T v="hint">{source.text}</T> : null}
+      </View>
     </View>
-  );
+    <View style={{ borderRadius: 13, borderWidth: 1, borderColor: c.cardLine, backgroundColor: c.card, overflow: "hidden" }}>
+      <PhotoHeading scene="wave-curl" title="Coast & Water Safety" height={112} />
+      <View style={{ padding: 12, gap: 10 }}>
+        <Pressable onPress={() => open({ kind: "place" })} accessibilityRole="button" accessibilityLabel="Choose a place for coastal conditions" style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Icon name="wave" size={28} color={c.gold} />
+          <View style={{ flex: 1, gap: 2 }}><T v="strong">{place.coastal ? coast?.headline ?? "Coastal data unavailable" : "Plan for the coast"}</T><T v="small">{place.coastal ? `${place.name} · See separate surf, tide and water checks below.` : "Choose a coastal place for local surf and water conditions."}</T></View><Icon name="chevron-right" size={17} color={c.ink2} />
+        </Pressable>
+        <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10, flexDirection: "row", gap: 10 }}><Icon name="drop" size={27} color={c.hue.blue} /><View style={{ flex: 1, gap: 3 }}><T v="strong">Water Quality</T><T v="small">{water.headline}</T></View></View>
+      </View>
+    </View>
+  </>;
+}
+
+export default function Guard() {
+  const { world, place } = useStore();
+  const activeAlerts = sortAlerts(world.alerts.alerts, world.now).filter((a) => alertState(a, world.now) !== "ended");
+  const water = waterFinding(world.water, "water-contact");
+  return <View style={{ padding: 12, paddingBottom: 24, gap: 10 }}>
+    {activeAlerts.length ? <Alerts /> : null}
+    <GuardOverview />
+    <Disclosure title="Air quality details & protection" icon="smoke"><Air /></Disclosure>
+    <Disclosure title="Pollen forecast" icon="pollen"><PollenPanel /></Disclosure>
+    <Disclosure title="Surf, tides & coastal hazards" icon="wave">{place.coastal ? <Coast /> : <T v="small">Choose a coastal place above to see separate surf, tide and coastal-hazard checks.</T>}</Disclosure>
+    {ACTION_RANK[water.action] >= ACTION_RANK["extra-caution"] ? <Water /> : <Disclosure title="Water quality advisories" icon="drop"><Water /></Disclosure>}
+    {!activeAlerts.length ? <Disclosure title="Official alert status" icon="bell"><Alerts /></Disclosure> : null}
+    <Disclosure title="Home readiness" icon="home"><Home /></Disclosure>
+    <Disclosure title="Safety field cards" icon="help"><CardLibrary /></Disclosure>
+    <Disclosure title="Live data status" icon="info"><NotLiveNote /></Disclosure>
+  </View>;
 }

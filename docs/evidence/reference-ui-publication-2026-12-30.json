@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-30",
+  "project_id": "appgprj_6a62d63ffc2c8191b149f8002e197df2",
+  "site_source_commit": "2b162c6feeaab781af1f88242f26b42fbb88e1e3",
+  "version_id": "appgprj_6a62d63ffc2c8191b149f8002e197df2~appgver_52b5c58263c48191bb618c9f7ab2f2c2",
+  "deployment_id": "appgdep_6b34d995a8a88191be9b17d20cbae84d",
+  "status": "succeeded",
+  "url": "https://tempest-weather.drbeardall.chatgpt.site",
+  "published_at": "2026-12-30T10:14:52.557486+00:00",
+  "access": "Existing owner-only custom policy preserved: one owner allowlisted, no groups.",
+  "github_branch": "feature/veyentra-reference-ui",
+  "validation": {
+    "unit_tests": 210,
+    "browser_tests": 18,
+    "native_boundary_tests": 13,
+    "rendered_document_tests": 1,
+    "native_exports": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "native_render_captures": 10,
+    "web_render_captures": 7
+  },
+  "note": "The Site and GitHub have separate source histories. GitHub adds this publication receipt to the verified app source. Hardware and clinical validation remain separate.",
+  "post_publication_browser_check": "Automatic approval review blocked the private-site authentication origin; no sign-in or bypass was attempted. Publisher status succeeded; managed-preview and compiled-artifact checks are separately recorded."
+}

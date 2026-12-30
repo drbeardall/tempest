@@ -1,0 +1,368 @@
+{
+  "capturedAt": "2026-12-30T10:11:39.098Z",
+  "artifact": "/workspace/scratch/a7c4358ec3b8/tempest/preview/dist",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "transport": "Compiled app HTML/assets are fulfilled from disk. Allowlisted public environmental APIs are relayed as exact current response bytes/status using curl and the executor-supplied CA. No listening server, stored/seeded readings, or device fixtures.",
+  "storage": "New anonymous context per screen. No route inputs, health records or sensor permissions supplied.",
+  "limits": "Headless Chromium is not a physical phone. Unavailable provider/sensor states are preserved. Managed preview is reviewed separately.",
+  "networking": "Uses the executor-configured proxy and supplied CA with TLS validation. Live-response relay captures are distinct from the separately reviewed direct managed-browser preview.",
+  "screens": [
+    {
+      "route": "health",
+      "path": "/workspace/scratch/a7c4358ec3b8/tempest/design/rebuilt/health-phone.png",
+      "responses": [
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "status": 200
+        },
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "status": 200
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "status": 200
+        }
+      ],
+      "liveRelayResults": [
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "at": "2026-12-30T10:11:39.464Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 234
+        },
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "at": "2026-12-30T10:11:39.464Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 10566
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "at": "2026-12-30T10:11:39.464Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 2288
+        }
+      ],
+      "imageAssets": [
+        {
+          "src": "http://127.0.0.1:4173/scenes/mark.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/glyph-bottle.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/reference-board-a.png",
+          "loaded": true
+        }
+      ],
+      "pageErrors": [],
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "visibleText": "Skip to content\nVeyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nWellness Check-In\n\nHow are you feeling right now?\n\nChoose what you are feeling\nDizziness\nBalance issues\nLightheaded\nFatigue\nHeadache\nOther symptoms\n\nSudden balance or speech changes, chest pain, or severe breathing trouble? Call 911.\n\nCheck urgent symptoms\nBlood pressure\nOptional\n— / —\nmmHg\nAdd a reading\nNo cuff reading recorded\nYour guidance\n\nSelect how you feel to review relevant guidance. Your readings add context; they do not rule out an emergency.\n\nTrack & monitor\nGet guidance\n\nGeneral information · Not a diagnosis · Not clinically reviewed\n\nPulse\n—\nbpm\nAdd a reading\nBlood sugar\n—\nmg/dL\nAdd a reading\nFluids logged\n—\noz\nTracking is off\nSteps & distance\n\nYour current walking or running session. Distance comes from accepted device-location segments; steps require a supported native phone sensor.\n\nSession steps\n—\nNot available in this browser\nMiles traveled\n— mi\nDevice location · approximate\nReady when you are\nStart distance tracking\nReset activity session\n\nWaiting for current, sufficiently accurate device location fixes. No distance has been measured yet.\n\nUsable positions\n0\nSkipped positions\n0\nGaps not counted\n0\nLast position accuracy\nUnknown\nHow steps and distance are measured\nYour measurement logs\n\nRecord a reading, see your history, or manage a fluid plan.\n\nBlood pressure\nPulse / heart rate\nBlood sugar / glucose\nFluids & your plan\nWays to measure\nFirst-aid field cards\nYour health data stays on this device",
+      "personalRecords": {
+        "bp": 0,
+        "pulse": 0,
+        "glucose": 0,
+        "fluids": 0,
+        "routeDistanceKm": 0
+      }
+    },
+    {
+      "route": "today",
+      "path": "/workspace/scratch/a7c4358ec3b8/tempest/design/rebuilt/today-phone.png",
+      "responses": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "status": 200
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "status": 200
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "status": 200
+        }
+      ],
+      "liveRelayResults": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "at": "2026-12-30T10:11:44.744Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 10566
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "at": "2026-12-30T10:11:44.749Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 2287
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "at": "2026-12-30T10:11:44.750Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 234
+        }
+      ],
+      "imageAssets": [
+        {
+          "src": "http://127.0.0.1:4173/scenes/mark.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/item-wear.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/item-umbrella.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/item-shoes.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/item-carry.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/glyph-coat.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/badge-plan.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/badge-health.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/badge-navigate.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/badge-help.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/reference-board-b.png",
+          "loaded": true
+        }
+      ],
+      "pageErrors": [],
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "visibleText": "Skip to content\nVeyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCanby\n, OR\n41°\nClear\nH 45° L 38°\nFeels like 36°\nNow\nToday's Plan\n\nWear & carry for the hours ahead.\n\nWear\nLong-sleeve base layer + warm coat\nUmbrella\nRain chance peaks at 3% during this outing.\nShoes\nComfortable walking shoes\nCarry\nOpen your packing list\nSun window\nNone expected\nWind\n7 mph\nPrecip\n3% this hour\nClothing & activity details\nHourly forecast & best times\nThe week ahead\nToday’s Insight\nWind on the way\nClear and 41° now; it feels like 36°.\nAir quality\n27\nGood · AQI\nUV\n1\nLow · peak\nPollen\nNo data\nNot covered here\nSmoke\n2.9\nPM2.5 µg/m³\nNo official alerts found\nChecked just now: NWS active alerts for this point. No alert does not mean no hazard.\nPlan a route\nWellness\nNavigate\nEmergency\nSteps & distance\nStart a walking session\nPhone power\n100% · Charging\nConditions & preparation\nSources & freshness\n\nForecast · Open-Meteo · retrieved 2:11 AM (just now) · value for 2:00 AM",
+      "personalRecords": {
+        "bp": 0,
+        "pulse": 0,
+        "glucose": 0,
+        "fluids": 0,
+        "routeDistanceKm": 0
+      }
+    },
+    {
+      "route": "plan",
+      "path": "/workspace/scratch/a7c4358ec3b8/tempest/design/rebuilt/explore-phone.png",
+      "responses": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "status": 200
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "status": 200
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "status": 200
+        }
+      ],
+      "liveRelayResults": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "at": "2026-12-30T10:11:49.573Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 10566
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "at": "2026-12-30T10:11:49.573Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 2287
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "at": "2026-12-30T10:11:49.573Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 234
+        }
+      ],
+      "imageAssets": [
+        {
+          "src": "http://127.0.0.1:4173/scenes/mark.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/glyph-bottle.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/reference-board-a.png",
+          "loaded": true
+        }
+      ],
+      "pageErrors": [],
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "visibleText": "Skip to content\nVeyentra\nToday\nExplore\nGuard\nNavigate\nHealth\n\nExplore · Canby\n\nTrail Planner\nPlan your route\nAdd distance, climbing and your pace\n—\nDistance\n—\nElevation gain\n—\nEst. time\nWater to Carry (Estimate)\n— L\n\nYour route. Your planning range.\n\nAdd route and rate\n\nEnter the route and choose a water-planning rate to calculate what to carry.\n\nSet up water plan\nFull Packing List (9)\nMap & Navigation\nRoute details\nDistance, elevation, pace & breaks\nDeparture & daylight\nStart time, return & turn-around\nWeather along your plan\nConditions for the outing hours\nWater planning\nRate, reserve & verified refills\nReadiness checklist\n0 of 9 items checked",
+      "personalRecords": {
+        "bp": 0,
+        "pulse": 0,
+        "glucose": 0,
+        "fluids": 0,
+        "routeDistanceKm": 0
+      }
+    },
+    {
+      "route": "guard",
+      "path": "/workspace/scratch/a7c4358ec3b8/tempest/design/rebuilt/guard-phone.png",
+      "responses": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "status": 200
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "status": 200
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "status": 200
+        }
+      ],
+      "liveRelayResults": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "at": "2026-12-30T10:11:55.308Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 10566
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "at": "2026-12-30T10:11:55.311Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 2288
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "at": "2026-12-30T10:11:55.311Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 234
+        }
+      ],
+      "imageAssets": [
+        {
+          "src": "http://127.0.0.1:4173/scenes/mark.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/reference-board-a.png",
+          "loaded": true
+        }
+      ],
+      "pageErrors": [],
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "visibleText": "Skip to content\nVeyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nSafety & Environment\nCanby\nAir Quality & Smoke\nUS AQI\n27\nGood\nRegional model estimate\n\nNo air-quality limit on outdoor activity.\n\nModel estimate · Open-Meteo air quality (CAMS model) · retrieved 2:11 AM (just now) · value for 2:00 AM\nCoast & Water Safety\nOcean & freshwater preparation\nBeach & surf\nChoose a coastal place for local conditions\nWater Quality\nCurrent water-quality status unavailable\n\nStay back from surf and logs. No advisory is not a safety clearance.\n\nNo official alerts found\nOfficial notices · scope and last check\nPollen\nCoverage unavailable\nNo supported pollen value for this place and time\n\nThe connected CAMS pollen model covers the European region, not this location. Current local pollen is unavailable here, not low. US station reports require separate authorized access; historical CDC data are not today's counts.\n\nPollen sources and geographic coverage\nAir & smoke details\nForecast, sensitivity & protection\nOcean conditions\nSurf, tides, cold water & sneaker waves\nWater advisories\nPollution, sources & affected activities\nTraffic & local awareness\nOfficial road and public-safety sources\nHome preparedness\nPractical actions for changing conditions\nFirst aid & field cards\nShort instructions when you need them\nLive source status\nAvailability, coverage & timing",
+      "personalRecords": {
+        "bp": 0,
+        "pulse": 0,
+        "glucose": 0,
+        "fluids": 0,
+        "routeDistanceKm": 0
+      }
+    },
+    {
+      "route": "navigate",
+      "path": "/workspace/scratch/a7c4358ec3b8/tempest/design/rebuilt/navigate-phone.png",
+      "responses": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "status": 200
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "status": 200
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "status": 200
+        }
+      ],
+      "liveRelayResults": [
+        {
+          "source": "https://api.open-meteo.com/v1/forecast",
+          "at": "2026-12-30T10:12:00.028Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 10566
+        },
+        {
+          "source": "https://api.weather.gov/alerts/active",
+          "at": "2026-12-30T10:12:00.040Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 234
+        },
+        {
+          "source": "https://air-quality-api.open-meteo.com/v1/air-quality",
+          "at": "2026-12-30T10:12:00.029Z",
+          "transport": "live-curl-with-configured-ca",
+          "status": 200,
+          "bytes": 2287
+        }
+      ],
+      "imageAssets": [
+        {
+          "src": "http://127.0.0.1:4173/scenes/mark.webp",
+          "loaded": true
+        },
+        {
+          "src": "http://127.0.0.1:4173/scenes/reference-board-a.png",
+          "loaded": true
+        }
+      ],
+      "pageErrors": [],
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "visibleText": "Skip to content\nVeyentra\nToday\nExplore\nGuard\nNavigate\nHealth\nCompass\nDevice heading\nN\nE\nS\nW\n—\nno heading\n\nNo heading\n\nStart the compass\nHeading & calibration details\nMap & destination\nOnline map · choose your destination\nReadiness Checklist\nPhone, fully charged\n100% now · device reported\nPower bank & cable\nConfirm both are ready\nWhistle\nThree blasts · pause · repeat\nHeadlamp\nCheck light & spare power\n\nChecks are your confirmations.\n\nReflective gear, trip plan & full pack list\nMap & destination\n\nExplore the real map, choose a destination, and open directions in your map app.\n\nWhere are you going?\nSearch\n\nCity/postcode search by Open-Meteo / GeoNames. Your submitted search is sent to this service. Street addresses and named trailheads can be entered in your navigation app.\n\nUse exact destination coordinates\nCanby\nLocate me\nOpen the map around your chosen place\n\nPan and zoom a real OpenStreetMap. Loading sends the displayed coordinates and your connection information to OpenStreetMap.\n\nLoad online map\nMarker: Canby.\n© OpenStreetMap contributors · Online map\nOpen full map\nChoose a destination to open directions\n\nSearch for a city/postcode, enter coordinates, or mark your current position. Route and turn-by-turn instructions are provided by the map app you open.\n\nMark a place to return to\nLost or unsure\n\nIf you're unsure where you are, stop and assess immediate hazards before choosing your next action.\n\nWalk me through it\nEmergency help\nMy coordinates\nPosition, accuracy & sharing format\nCheck in with someone\nPrepare a message with your position\nMake the battery last\nConserve power & protect important alerts\nRoad & railway awareness\nLook, listen & pause your audio\nBefore you lose signal\nOffline maps, field cards & trip plans",
+      "personalRecords": {
+        "bp": 0,
+        "pulse": 0,
+        "glucose": 0,
+        "fluids": 0,
+        "routeDistanceKm": 0
+      }
+    }
+  ]
+}

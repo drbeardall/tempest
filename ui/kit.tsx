@@ -3,7 +3,7 @@
 /** Small building blocks shared by every screen. */
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { ACTION_LABEL, SCENE_ALT, evidence } from "./core.ts";
+import { ACTION_LABEL, REFERENCE_BOARD_SIZE, REFERENCE_SCENES, SCENE_ALT, evidence } from "./core.ts";
 import type { Action, Diagram, SceneKey } from "./core.ts";
 import { Art, Icon } from "./svg.tsx";
 import { useStore } from "./store.tsx";
@@ -367,6 +367,21 @@ export function Scene({ name, wide, alt = "", className, position, onReady, onFa
   const { host } = useStore();
   const [state, setState] = useState<"loading" | "in" | "failed">("loading");
   if (state === "failed") return null;
+  const crop = REFERENCE_SCENES[name];
+  if (crop) {
+    const renderCrop = (key: SceneKey, responsiveClass: string) => {
+      const region = REFERENCE_SCENES[key] ?? crop;
+      return <svg className={responsiveClass} viewBox={`${region.x} ${region.y} ${region.width} ${region.height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <image href={host.asset(`scenes/reference-board-${region.board}.png`)} x="0" y="0" width={REFERENCE_BOARD_SIZE.width} height={REFERENCE_BOARD_SIZE.height}
+          onLoad={() => { setState("in"); onReady?.(); }} onError={() => { setState("failed"); onFail?.(); }} />
+      </svg>;
+    };
+    const responsive = wide && wide !== name && REFERENCE_SCENES[wide];
+    return <span className={`vy-scene vr-original-scene is-in${className ? ` ${className}` : ""}`} role={alt ? "img" : undefined} aria-label={alt || undefined} aria-hidden={alt ? undefined : true}>
+      {renderCrop(name, responsive ? "vr-original-narrow" : "vr-original-only")}
+      {responsive ? renderCrop(wide, "vr-original-wide") : null}
+    </span>;
+  }
   const img = (
     // eslint-disable-next-line @next/next/no-img-element -- the same screens run in the static preview, which has no Next image loader
     <img

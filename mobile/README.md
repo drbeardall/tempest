@@ -2,6 +2,16 @@
 
 The native app keeps the supplied Veyentra board imagery, navy/teal/gold theme and five main tabs. It uses the shared TypeScript weather, planning, health, evidence and source-lifecycle code in `packages/`.
 
+## Reference UI rebuild — 2026-12-30
+
+The app now opens directly into Today. A compact Veyentra header and one gold tab strip provide **Today, Explore, Guard, Navigate and Health**; the poster-style welcome, duplicate page banners and bottom navigation have been removed.
+
+`src/SceneArtwork.tsx` renders clipped scenic windows into the **unmodified original board PNGs** bundled in `assets/scenes/reference-board-a.png` and `reference-board-b.png`. The shared `REFERENCE_SCENES` coordinates select scenery only, excluding mockup controls and readings. These original-source windows replace the earlier enlarged scenic crops on the primary screens.
+
+Today leads with the compact mountain/weather panel, four illustrated Wear/Umbrella/Shoes/Carry rows and environmental tiles. Explore leads with trail, route statistics and the water-carry estimate. Guard leads with air and coast/water panels. Navigate places the actual compass before map controls and readiness checks. Health uses a short mountain title band, six symptom tiles, a full-width BP card, guidance and smaller reading cards. Emergency signs remain ahead of routine guidance. Forms, source explanations and secondary tools expand when requested.
+
+The text component applies the selected text scale to the final merged type style, including per-screen size overrides. The current captures at `../design/rebuilt/native-*.png` include both Standard and Largest text at 390 × 844 and supersede the older native UI screenshots. They show the React Native interface rendered on the web, not an installed physical-phone build.
+
 ## Run and verify
 
 From this directory:
@@ -80,14 +90,14 @@ Health entries remain in the app's on-device AsyncStorage. This is not a claim o
 
 ## Verification recorded for this change
 
-On 2026-12-30:
+On 2026-12-30, after the reference UI rebuild:
 
-- Native TypeScript and scoped lint checks passed with no lint errors or warnings.
-- Thirteen native boundary tests passed: eight device-reading tests and five step-session tests.
-- Expo SDK compatibility check passed after applying recommended SDK 57 patch versions.
-- iOS, Android and web production JavaScript/assets exported successfully.
-- The exported React Native web interface passed a 390 × 844 Chromium smoke review: welcome, Today power panel, Settings manual-refresh selection and persistence, zero provider requests after restoring Manual mode, Guard pollen, expandable Health pulse methods, Navigate handoff, no demo selectors, no JavaScript page errors and no horizontal page overflow. An empty route has no itinerary estimate and cannot be shared. Long advisory badges wrap within their cards. This is a browser check of the shared native interface, not an iPhone hardware test.
-- A second activity-focused exported-interface smoke passed: Today opens Health activity controls, web step counting is explicitly unavailable, denied location permission leaves distance unknown and tracking stopped, reset does not invent zero steps or miles, and the compact Today readout has no runtime errors or horizontal overflow.
+- Native TypeScript and scoped lint checks passed with no errors or warnings.
+- **13 native boundary tests passed:** eight device-reading tests and five step-session tests.
+- iOS, Android and web production JavaScript/assets exported successfully with the original board artwork.
+- Ten phone-sized exported-interface captures covered Today, Explore, Guard, Navigate and Health in **Standard and Largest** text. All had zero JavaScript page exceptions, zero horizontal overflow and no broken image/scene resources. Measured title sizes increased by the selected 1.3 factor.
+- The current screenshot run displayed real weather, AQI and NWS responses, all HTTP 200. The test-only relay used `curl` with the executor's supplied CA and proxy to preserve live response bytes and status because Chromium did not have that CA in its trust store. TLS validation was kept on. This is not a claim that direct Chromium provider fetching or native phone networking was validated.
+- Capture results and transport details are recorded in `../design/rebuilt/native-render-report.json`. No provider fixtures, sensor simulations, invented health readings or demo fallbacks were used for these captures. Pollen outside provider coverage and unavailable browser sensors remain explicitly unavailable.
 
 The device tests cover unavailable battery sentinels, genuine zero charge, invalid levels/states, charging-paused semantics, real true/magnetic heading selection, malformed headings, calibration precision and uncalibrated failures. Shared source, power, scheduling and clinical rules have their own tests in `packages/`.
 
