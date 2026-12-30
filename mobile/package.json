@@ -8,29 +8,32 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "0.4.3",
     "@expo-google-fonts/marcellus": "0.4.1",
     "@expo-google-fonts/sora": "0.4.2",
-    "@expo/metro-runtime": "57.0.7",
+    "@expo/metro-runtime": "~57.0.19",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "57.0.8",
-    "expo-font": "57.0.1",
-    "expo-linear-gradient": "57.0.1",
-    "expo-location": "57.0.6",
-    "expo-speech": "57.0.1",
+    "expo": "~57.0.34",
+    "expo-battery": "~57.0.3",
+    "expo-font": "~57.0.4",
+    "expo-linear-gradient": "~57.0.2",
+    "expo-location": "~57.0.24",
+    "expo-sensors": "~57.0.3",
+    "expo-speech": "~57.0.3",
     "expo-status-bar": "57.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "react-native": "0.86.0",
+    "react-native": "0.86.3",
     "react-native-safe-area-context": "5.7.0",
     "react-native-svg": "15.15.4",
-    "react-native-web": "0.21.0"
+    "react-native-web": "^0.21.2"
   },
   "devDependencies": {
     "@types/react": "19.2.17",
-    "typescript": "5.9.3"
+    "typescript": "~6.0.3"
   }
 }

@@ -53,6 +53,7 @@ export function normalizeTides(raw: unknown, station: TideStation, zone: Zone, r
     events,
     prov: {
       sourceId: "noaa-coops", sourceName: "NOAA CO-OPS tide predictions", kind: "forecast", retrievedAt,
+      validUntil: events.at(-1)?.t ?? retrievedAt,
       url: `https://tidesandcurrents.noaa.gov/stationhome.html?id=${station.id}`, representativeness: `Station ${station.id}. Tides differ along the coast and up estuaries.`,
     },
   };

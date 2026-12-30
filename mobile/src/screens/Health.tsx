@@ -4,8 +4,9 @@
  * falls under. It never diagnoses, never doses, and never says a reading is fine.
  */
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Icon } from "../art";
+import { ActivityPanel } from "../ActivityPanel";
 import {
   CLINICAL_REVIEW_STATE,
   GLUCOSE_CURRENT_MIN,
@@ -25,11 +26,11 @@ import {
   validateBp,
   validateGlucose,
 } from "../core";
-import type { FluidEntry, GlucoseReading, RedFlagId, SymptomId, Triage, UserPrefs } from "../core";
+import type { FluidEntry, GlucoseReading, PulseReading, RedFlagId, SymptomId, Triage, UserPrefs } from "../core";
 import { BigNumber, Btn, Bullets, Callout, Chips, Details, Figure, Note, Num, NumberField, Section, Sources, T, Tag, Toggle, Wrap } from "../kit";
 import { CallButton, CardLibrary, useDiagram } from "../sheets";
 import { useStore } from "../store";
-import { tint } from "../theme";
+import { FONT, tint } from "../theme";
 import type { Tone } from "../theme";
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -221,6 +222,60 @@ function BloodPressure() {
         <T v="small">No readings yet. Measure the way the instructions with your cuff describe, and the way your clinician showed you.</T>
       )}
       <Sources ids={["S45"]} />
+    </Section>
+  );
+}
+
+const PULSE_METHODS: { value: PulseReading["method"]; label: string }[] = [
+  { value: "counted", label: "Counted pulse" },
+  { value: "monitor", label: "Monitor / cuff" },
+  { value: "wearable", label: "Wearable" },
+  { value: "camera-estimate", label: "Separate camera app estimate" },
+];
+
+function Pulse() {
+  const { saved, setHealth, c, scale, place, world } = useStore();
+  const [value, setValue] = useState("");
+  const [age, setAge] = useState("0");
+  const [method, setMethod] = useState<PulseReading["method"]>("counted");
+  const [source, setSource] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const add = () => {
+    const bpm = Number(value);
+    const minutes = Number(age);
+    if (!value.trim() || !Number.isFinite(bpm) || bpm <= 0 || bpm > 300 || !age.trim() || !Number.isFinite(minutes) || minutes < 0 || minutes > 10080) {
+      setError("Enter a measured pulse above 0 and at most 300 bpm, and a measurement age from 0 to 10,080 minutes. These are input limits, not normal ranges.");
+      return;
+    }
+    const at = stamp();
+    setHealth({ pulse: [{ id: at.id, t: at.t, sampleAt: at.t - minutes * 60_000, bpm, method, source: source.trim() || PULSE_METHODS.find((x) => x.value === method)?.label || "Manual entry" }, ...saved.health.pulse].slice(0, 500) });
+    setValue("");
+    setError(null);
+  };
+  return (
+    <Section title="Heart rate / pulse" lead="Log a reading you actually measured. This screen does not measure your pulse or blood pressure through the camera.">
+      <Wrap>
+        <NumberField label="Measured pulse" unit="bpm" value={value} onChangeText={setValue} />
+        <NumberField label="Minutes since measurement" unit="min" value={age} onChangeText={setAge} />
+      </Wrap>
+      <Chips label="Measurement method" wrap options={PULSE_METHODS} value={method} onChange={setMethod} />
+      <TextInput value={source} onChangeText={setSource} maxLength={80} placeholder="Device or app name (optional)" placeholderTextColor={c.ink3} accessibilityLabel="Pulse device or app name, optional" style={{ minHeight: 48, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: c.line2, backgroundColor: c.surface, color: c.ink, fontSize: 16 * scale, fontFamily: FONT.ui }} />
+      <Btn kind="primary" icon="plus" onPress={add}>Save measured pulse</Btn>
+      {error ? <Note>{error}</Note> : null}
+      {method === "camera-estimate" ? <Callout tone="caution" icon="info" title="An estimate from another app"><T v="small">Record the source and when it was measured. This entry does not validate that camera method or turn it into a blood-pressure measurement.</T></Callout> : null}
+      {saved.health.pulse.length ? saved.health.pulse.slice(0, 12).map((reading) => <View key={reading.id} style={[styles.logRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+        <View style={{ flex: 1 }}><T v="strong">{reading.bpm} bpm</T><T v="hint">{relativeDay(reading.sampleAt, world.now, place.zone)} {fmtClock(reading.sampleAt, place.zone)} · {reading.source}</T><T v="hint">{PULSE_METHODS.find((x) => x.value === reading.method)?.label}</T></View>
+        <Remove label={`Remove pulse ${reading.bpm} beats per minute`} onPress={() => setHealth({ pulse: saved.health.pulse.filter((x) => x.id !== reading.id) })} />
+      </View>) : <T v="small">No pulse readings entered.</T>}
+      <Details summary="Cuffs, wearables and camera methods">
+        <Bullets items={[
+          "Blood pressure: enter a reading from a validated device used according to its instructions. This app does not derive BP from a photograph or pulse value.",
+          "Pulse: counted measurements and readings from a monitor or wearable can be logged with their measurement time and source. No wearable connection is enabled by entering its name.",
+          "Camera PPG/rPPG estimates a pulse signal; facial identity recognition is a different capability. No camera scanning or facial identification runs in this build.",
+          "A future cuffless BP or camera integration needs a specific validated device or method, its intended use, authorization where required, and device testing. It must not invent clinical numbers.",
+          "Chest pain, trouble breathing, fainting or sudden neurological symptoms need prompt attention regardless of a number in this log. A reading does not clear you for an activity.",
+        ]} />
+      </Details>
     </Section>
   );
 }
@@ -447,7 +502,9 @@ export default function Health() {
   return (
     <View style={styles.page}>
       <CheckIn />
+      <ActivityPanel />
       <BloodPressure />
+      <Pulse />
       <Glucose />
       <Fluids />
       <Section title="Field cards">

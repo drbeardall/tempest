@@ -12,7 +12,6 @@ import {
   LOST_TELL_RESPONDERS,
   RULES,
   SAVED_PLACES,
-  SCENARIOS,
   alertParts,
   alertState,
   bearingDiagram,
@@ -35,7 +34,7 @@ import {
   sneakerWaveDiagram,
   whistleDiagram,
 } from "./core";
-import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId, ScenarioId, SceneKey } from "./core";
+import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId } from "./core";
 import { ActionTag, Btn, Bullets, Callout, Figure, KeyValue, LinkBtn, Note, PicCard, Row, Sheet, Sources, T, Tag } from "./kit";
 import { useStore } from "./store";
 
@@ -149,7 +148,7 @@ export function CardLibrary({ groups }: { groups?: FieldCard["group"][] }) {
 }
 
 function HelpSheet() {
-  const { close, fix, locate, locating, locateError, place, world, saved, worldStatus } = useStore();
+  const { close, fix, locate, locating, locateError, place, world, saved } = useStore();
   const pos = positionSummary(fix, world.now);
   return (
     <Sheet title="Emergency help" onClose={close} tone="danger">
@@ -164,7 +163,7 @@ function HelpSheet() {
       ) : (
         <Note>
           No position has been taken. Tap below to ask this phone for one.
-          {worldStatus !== "demo" && place.id.slice(0, 4) !== "here" ? ` The forecast shown is for ${place.name}, which may not be where you are.` : ""}
+          {place.id.slice(0, 4) !== "here" ? ` The forecast shown is for ${place.name}, which may not be where you are.` : ""}
         </Note>
       )}
       <Btn icon="pin" onPress={() => void locate()} disabled={locating}>
@@ -184,18 +183,8 @@ function HelpSheet() {
   );
 }
 
-/** The picture each demo wears in the list. A picture is a label here, not a claim about the weather. */
-const SCENARIO_SCENE: Record<ScenarioId, SceneKey> = {
-  "trail-clear": "trail-peak",
-  smoke: "smoke-forest",
-  heat: "sunset-hood",
-  thunder: "hiker-hood",
-  frost: "hood-mist",
-  "beach-advisory": "wave-rocks",
-};
-
 function PlaceSheet() {
-  const { close, saved, patch, goToMyLocation, locating, locateError, worldStatus } = useStore();
+  const { close, saved, patch, goToMyLocation, locating, locateError } = useStore();
   return (
     <Sheet title="Places" onClose={close}>
       <View style={{ gap: 10 }}>
@@ -205,7 +194,7 @@ function PlaceSheet() {
             scene={p.coastal ? "wave-curl" : "vista-river"}
             title={`${p.name}, ${p.region}`}
             detail="Live forecast, alerts and air"
-            on={!saved.scenario && saved.placeId === p.id}
+            on={saved.placeId === p.id}
             onLabel="Showing"
             onPress={() => {
               patch({ placeId: p.id as "canby" | "newport", scenario: null });
@@ -223,39 +212,10 @@ function PlaceSheet() {
           onPress={() => {
             void goToMyLocation().then(close);
           }}
-          trailing={!saved.scenario && saved.placeId === "here" ? <Tag tone="notice" icon="check">Showing</Tag> : undefined}
+          trailing={saved.placeId === "here" ? <Tag tone="notice" icon="check">Showing</Tag> : undefined}
         />
       </View>
       {locateError ? <Note>{locateError}</Note> : null}
-      <T v="h3">Demo scenarios</T>
-      <T v="hint">Invented conditions that show how the app behaves on days a calm forecast never produces. Every screen labels them as demo data.</T>
-      <View style={{ gap: 10 }}>
-        {SCENARIOS.map((s) => (
-          <PicCard
-            key={s.id}
-            scene={SCENARIO_SCENE[s.id]}
-            title={s.label}
-            detail={s.blurb}
-            on={saved.scenario === s.id}
-            onLabel="Demo on"
-            onPress={() => {
-              patch({ scenario: s.id });
-              close();
-            }}
-          />
-        ))}
-      </View>
-      {worldStatus === "demo" ? (
-        <Btn
-          icon="close"
-          onPress={() => {
-            patch({ scenario: null });
-            close();
-          }}
-        >
-          Leave the demo
-        </Btn>
-      ) : null}
     </Sheet>
   );
 }
@@ -423,19 +383,19 @@ export function Sheets() {
   }
 }
 
-/** A slim strip saying the numbers are a recording or a demo, with room for a link or two. */
+/** Source gaps remain visible without substituting invented conditions. */
 export function NotLiveNote({ children }: { children?: ReactNode }) {
-  const { today, world, c } = useStore();
+  const { today, c } = useStore();
   if (!today.clockNote) return null;
   return (
     <View accessibilityRole="text" style={{ flexDirection: "row", gap: 9, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: c.line2, backgroundColor: c.unknownBg }}>
-      <Icon name={world.demo ? "info" : "clock"} size={17} color={c.unknown} />
+      <Icon name="clock" size={17} color={c.unknown} />
       <View style={{ flex: 1, gap: 6 }}>
         <T v="small">
           <T v="strong" style={{ fontSize: 13.5 }}>
-            {world.demo ? "Demo. " : "Not live. "}
+            Data status. {" "}
           </T>
-          {today.clockNote.replace(/^Demo scenario:\s*/, "")}
+          {today.clockNote}
         </T>
         {children}
       </View>

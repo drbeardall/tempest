@@ -7,7 +7,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import {
-  BEARING_CAVEAT,
   CROSSING_PROMPT,
   LOST_IF_DANGEROUS,
   LOST_SIGNALS,
@@ -15,15 +14,12 @@ import {
   LOST_TELL_RESPONDERS,
   MESSAGE_STATUS_TEXT,
   NO_TRAIN_DETECTION,
-  SAVED_PLACES,
   batteryAdvice,
   compassPoint,
   fmtClock,
   fmtCoord,
-  fmtDistance,
-  haversineKm,
   headingView,
-  initialBearing,
+  normalizeBearing,
   positionSummary,
   speakCoord,
 } from "../core.ts";
@@ -32,6 +28,8 @@ import { Button, Callout, Chips, Figure, KeyValue, List, Scene, Section, Sources
 import { useDiagram } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Icon } from "../svg.tsx";
+import MapNavigator from "../navigation/MapNavigator.tsx";
+import { useNavigationClock } from "../navigation/useNavigationClock.ts";
 
 const FORMATS: { value: CoordFormat; label: string }[] = [
   { value: "dd", label: "Decimal" },
@@ -41,8 +39,9 @@ const FORMATS: { value: CoordFormat; label: string }[] = [
 
 function Dial({ heading, needle }: { heading: number | null; needle: boolean }) {
   const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
+  const displayedHeading = heading == null ? null : Math.round(normalizeBearing(heading)) % 360;
   return (
-    <svg viewBox="0 0 240 240" className={`vy-dial${needle ? "" : " is-off"}`} role="img" aria-label={needle && heading != null ? `Compass: facing ${Math.round(heading)} degrees, ${compassPoint(heading)}` : "Compass: no valid heading"}>
+    <svg viewBox="0 0 240 240" className={`vy-dial${needle ? "" : " is-off"}`} role="img" aria-label={needle && displayedHeading != null ? `Compass: facing ${displayedHeading} degrees, ${compassPoint(displayedHeading)}` : "Compass: no valid heading"}>
       <circle cx="120" cy="120" r="112" className="vy-dial-ring" />
       <circle cx="120" cy="120" r="84" className="vy-dial-inner" />
       <g transform={`rotate(${needle && heading != null ? -heading : 0} 120 120)`} className="vy-dial-card">
@@ -58,10 +57,10 @@ function Dial({ heading, needle }: { heading: number | null; needle: boolean }) 
       </g>
       <path d="M120 2l7 14h-14z" className="vy-dial-lubber" />
       <text x="120" y="118" textAnchor="middle" className="vy-dial-deg">
-        {needle && heading != null ? `${Math.round(heading)}°` : "—"}
+        {needle && displayedHeading != null ? `${displayedHeading}°` : "—"}
       </text>
       <text x="120" y="142" textAnchor="middle" className="vy-dial-pt">
-        {needle && heading != null ? compassPoint(heading) : "no heading"}
+        {needle && displayedHeading != null ? compassPoint(displayedHeading) : "no heading"}
       </text>
     </svg>
   );
@@ -73,84 +72,89 @@ function Compass() {
   const [clock, setClock] = useState(() => Date.now());
   const [state, setState] = useState<"idle" | "starting" | "on" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [demo, setDemo] = useState(false);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  const runRef = useRef(0);
   const lastRef = useRef(0);
 
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => () => { runRef.current++; stopRef.current?.(); }, []);
   useEffect(() => {
-    if (state !== "on" && !demo) return;
-    const id = window.setInterval(() => {
-      setClock(Date.now());
-      if (demo) setSample({ heading: (Date.now() / 90) % 360, accuracy: 8, reference: "magnetic", at: Date.now() });
-    }, demo ? 120 : 1000);
+    if (state !== "on") return;
+    const id = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, [state, demo]);
+  }, [state]);
 
   const start = async () => {
     if (!host.watchHeading) return;
+    const run = ++runRef.current;
+    stopRef.current?.();
+    stopRef.current = null;
+    lastRef.current = 0;
+    setSample(null);
     setState("starting");
     setError(null);
     try {
-      stopRef.current = await host.watchHeading((s) => {
-        if (s.at - lastRef.current < 100) return;
-        lastRef.current = s.at;
-        setSample(s);
+      const stop = await host.watchHeading((reading) => {
+        if (run !== runRef.current) return;
+        const now = Date.now();
+        if (reading.heading != null && now - lastRef.current < 100) return;
+        lastRef.current = now;
+        setSample(reading);
+        setClock(now);
       });
+      if (run !== runRef.current) { stop(); return; }
+      stopRef.current = stop;
+      setStartedAt(Date.now());
+      setClock(Date.now());
       setState("on");
     } catch (e) {
+      if (run !== runRef.current) return;
       setError(e instanceof Error ? e.message : "The compass could not be started.");
       setState("error");
     }
   };
   const stop = () => {
+    runRef.current++;
     stopRef.current?.();
     stopRef.current = null;
     setState("idle");
     setSample(null);
+    setStartedAt(null);
   };
 
-  const view = headingView(state === "on" || demo ? sample : null, clock);
+  const view = headingView(state === "on" ? sample : null, clock);
+  const waiting = state === "on" && sample == null;
+  const noReading = waiting && startedAt != null && clock - startedAt > 6_000;
   return (
-    <Section title="Compass">
+    <Section title="Compass" lead="A real device heading, available only when your browser and sensor provide it.">
       <div className="vy-compass">
         <div className="vy-dial-stage">
           <Scene name="vista-river" className="vy-dial-bg" alt="" />
           <Dial heading={sample?.heading ?? null} needle={view.showNeedle} />
         </div>
         <div className="vy-compass-side">
-          <p className="vy-panel-head">{demo ? "Demo heading, not a sensor reading" : view.text}</p>
-          <p className="vy-lead">{demo ? "This shows how the dial behaves. It is spinning on a timer and says nothing about which way you face." : view.detail}</p>
+          <p className="vy-panel-head">{waiting ? noReading ? "No absolute heading received" : "Waiting for the compass…" : view.text}</p>
+          <p className="vy-lead">{waiting ? noReading ? "This browser has not supplied a north-referenced reading. Relative motion is deliberately ignored. Check motion permissions or use a separate compass." : "Hold the phone approximately flat, screen facing up. Allow motion access if the device asks." : view.detail}</p>
           {host.watchHeading ? (
-            state === "on" ? (
-              <Button icon="stop" onClick={stop}>
-                Stop the compass
-              </Button>
-            ) : (
-              <Button icon="compass" kind="primary" onClick={() => void start()} disabled={state === "starting" || demo}>
-                {state === "starting" ? "Starting…" : "Start the compass"}
-              </Button>
-            )
-          ) : (
-            <p className="vy-note">{host.noHeadingReason}</p>
-          )}
-          {error ? <p className="vy-note">{error}</p> : null}
-          {state !== "on" ? <Toggle label="Show a demo heading" detail="Spins the dial so you can see it work. Not a sensor." checked={demo} onChange={(v) => { setDemo(v); if (!v) setSample(null); }} /> : null}
+            state === "on" ? <Button icon="stop" onClick={stop}>Stop the compass</Button> : <Button icon="compass" kind="primary" onClick={() => void start()} disabled={state === "starting"}>{state === "starting" ? "Starting…" : "Start the compass"}</Button>
+          ) : <p className="vy-note">{host.noHeadingReason}</p>}
+          {error ? <p role="alert" className="vy-note">{error}</p> : null}
         </div>
       </div>
-      <p className="vy-hint">A phone compass points to magnetic north and drifts near cars, steel, power lines and magnets in cases. Move the phone in a figure-eight to recalibrate, and check it against a real landmark before you trust it.</p>
+      <p className="vy-hint">The web compass uses magnetic north and compensates for screen rotation. A route bearing uses true north; local declination can make them differ. Keep away from steel and magnets, follow device calibration instructions, and compare with a known landmark.</p>
       <Sources ids={["S22"]} />
     </Section>
   );
 }
 
 function Position() {
-  const { fix, locate, locating, locateError, host, world, saved, patch, place } = useStore();
+  const { fix, locate, locating, locateError, host, saved, patch, place } = useStore();
+  const clock = useNavigationClock();
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState<{ stop: () => void } | null>(null);
   useEffect(() => () => speaking?.stop(), [speaking]);
   const format = saved.settings.coordFormat;
-  const pos = positionSummary(fix, world.now);
+  const pos = positionSummary(fix, clock);
   const text = fix ? fmtCoord(fix.lat, fix.lon, format) : null;
   const copy = async () => {
     if (!text) return;
@@ -221,43 +225,13 @@ function Position() {
   );
 }
 
-function Bearing() {
-  const { fix, place, saved } = useStore();
-  const diagram = useDiagram("bearing");
-  const from = fix ? { lat: fix.lat, lon: fix.lon, name: "your last position fix" } : { lat: place.lat, lon: place.lon, name: `${place.name} (the saved place, not your position)` };
-  const targets = SAVED_PLACES.filter((p) => haversineKm(from.lat, from.lon, p.lat, p.lon) > 0.5);
-  const [targetId, setTargetId] = useState(targets[0]?.id ?? "");
-  const target = targets.find((t) => t.id === targetId) ?? targets[0];
-  if (!target) return null;
-  const km = haversineKm(from.lat, from.lon, target.lat, target.lon);
-  const brg = initialBearing(from.lat, from.lon, target.lat, target.lon);
-  return (
-    <Section title="Direction to a place">
-      {targets.length > 1 ? <Chips label="Destination" options={targets.map((t) => ({ value: t.id, label: t.name }))} value={target.id} onChange={setTargetId} /> : null}
-      <KeyValue
-        rows={[
-          { label: "From", value: from.name },
-          { label: "To", value: `${target.name}, ${target.region ?? ""}` },
-          { label: "Straight-line distance", value: fmtDistance(km, saved.prefs.units, km < 20 ? 1 : 0) },
-          { label: "Initial bearing", value: `${Math.round(brg)}° true (${compassPoint(brg)})` },
-        ]}
-      />
-      <Callout tone="caution" icon="alert" title="A direction, not a route">
-        <p>{BEARING_CAVEAT}</p>
-        <p>The bearing is measured from true north. A phone or magnetic compass points to magnetic north, and the two can differ by many degrees depending on where you are: look up the declination for your area before you navigate by bearing.</p>
-      </Callout>
-      {diagram ? <Figure diagram={diagram} /> : null}
-    </Section>
-  );
-}
-
 function Lost() {
   const { open } = useStore();
   const [step, setStep] = useState<number | null>(null);
   const whistle = useDiagram("whistle");
   if (step == null) {
     return (
-      <Section title="Lost or unsure" lead="If you're not sure where you are, stop first. Most people who stay put are found.">
+      <Section title="Lost or unsure" lead="If you're unsure where you are, stop and assess immediate hazards before choosing your next action.">
         <div className="vy-callout-actions">
           <Button icon="hand" kind="primary" onClick={() => setStep(0)}>
             Walk me through it
@@ -322,14 +296,15 @@ function Lost() {
 }
 
 function CheckIn() {
-  const { fix, saved, place, world } = useStore();
+  const { fix, saved, place } = useStore();
+  const clock = useNavigationClock();
   const [copied, setCopied] = useState(false);
   const message = fix
-    ? `Checking in at ${fmtClock(world.now, place.zone)}. I'm at ${fmtCoord(fix.lat, fix.lon, saved.settings.coordFormat)} (${positionSummary(fix, world.now).text}). `
-    : `Checking in at ${fmtClock(world.now, place.zone)}. I don't have a position fix. `;
+    ? `Checking in at ${fmtClock(clock, place.zone)}. My last position fix was ${fmtCoord(fix.lat, fix.lon, saved.settings.coordFormat)} (${positionSummary(fix, clock).text}). `
+    : `Checking in at ${fmtClock(clock, place.zone)}. I don't have a position fix. `;
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${message}I'm OK. I'll check in again at ____.`);
+      await navigator.clipboard.writeText(`${message}Please reply when you receive this. My next planned check-in is ____.`);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -339,7 +314,7 @@ function CheckIn() {
   return (
     <Section title="Check in with someone" lead="Veyentra can write the message. It cannot send it, and it cannot tell you whether anyone read it.">
       <div className="vy-quote">
-        <p>{message}I&apos;m OK. I&apos;ll check in again at ____.</p>
+        <p>{message}Please reply when you receive this. My next planned check-in is ____.</p>
       </div>
       <div className="vy-callout-actions">
         <Button icon="copy" onClick={() => void copy()}>
@@ -377,10 +352,10 @@ export default function Navigate() {
   const { open } = useStore();
   return (
     <div className="vy-page">
-      <Lost />
-      <Position />
       <Compass />
-      <Bearing />
+      <MapNavigator />
+      <Position />
+      <Lost />
       <CheckIn />
       <Battery />
       <Section title="At a railroad crossing">
@@ -394,7 +369,7 @@ export default function Navigate() {
       <Section title="Before you lose signal">
         <List
           items={[
-            "This build has no maps. Download the area in your map app and open it in airplane mode to prove it works.",
+            "The OpenStreetMap panel needs an internet connection. Download a permitted offline area in your dedicated map app, and verify it works without networking before relying on it. Preserve connectivity required by medical and hearing devices.",
             "The field cards, the lost-mode steps and your packing list are part of the app and need no connection.",
             "The forecast shown is the last one fetched, with its time. It is not updated without a connection.",
             "Tell someone your route and your turn-around time before you go: Plan can save a page to leave with them.",

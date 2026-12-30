@@ -9,8 +9,9 @@ import { airFinding } from "./air.ts";
 import { alertState, alertTray, eventMeta } from "./alerts.ts";
 import { coastFinding } from "./coast.ts";
 import { condition } from "./conditions.ts";
+import { provenanceFreshness } from "./freshness.ts";
 import { ACTION_RANK } from "./model.ts";
-import type { Action, Coverage, Finding, HourPoint, UserPrefs, World } from "./model.ts";
+import type { Action, Coverage, Finding, HourPoint, Provenance, UserPrefs, World } from "./model.ts";
 import { fmtClock, fmtHour, fmtHourRange, HOUR, relativeDay } from "./time.ts";
 import { fmtSpeed, fmtTemp } from "./units.ts";
 import { waterFinding } from "./water.ts";
@@ -47,7 +48,8 @@ export function assess(world: World, prefs: UserPrefs, opts: AssessOptions): Fin
   const { place } = world;
   const zone = place.zone;
   const sys = prefs.units;
-  const w = world.weather;
+  const weatherState = currentCoverage(world.weatherCoverage, world.weather?.prov, world.now);
+  const w = weatherState === "available" ? world.weather : null;
   const horizon = (opts.horizonH ?? 12) * HOUR;
 
   /* official alerts: always first in rank, never softened */
@@ -73,8 +75,8 @@ export function assess(world: World, prefs: UserPrefs, opts: AssessOptions): Fin
       id: "weather",
       dimension: "data",
       action: "cannot-assess",
-      headline: "No forecast for this place",
-      detail: world.weatherCoverage === "source-unavailable" ? "The weather source could not be reached, so comfort, sun, wind and clothing advice are unavailable." : "No weather source covers this place.",
+      headline: world.weather ? "Weather needs an update" : "No current forecast for this place",
+      detail: world.weather ? "The forecast is stale or its latest refresh failed. Its original timestamps remain visible, but current conditions and activity guidance cannot be confirmed." : "Current weather information is unavailable, so comfort, sun, wind and weather-based clothing advice cannot be confirmed.",
       trigger: "Weather data missing",
       scope: "Comfort, sun, wind, clothing",
       evidence: [],
@@ -255,7 +257,7 @@ export function assess(world: World, prefs: UserPrefs, opts: AssessOptions): Fin
   }
 
   /* air */
-  out.push(airFinding(world.air, world.airCoverage, prefs.airSensitive));
+  out.push(airFinding(world.air, currentCoverage(world.airCoverage, world.air?.prov, world.now), prefs.airSensitive));
 
   /* coast and water contact, only where they apply */
   const coast = coastFinding(world, prefs);
@@ -278,18 +280,22 @@ export interface SourceStatus {
   note: string;
 }
 
+function currentCoverage(coverage: Coverage, prov: Provenance | null | undefined, now: number): Coverage {
+  return coverage === "available" && prov && provenanceFreshness(prov, now) === "stale" ? "stale" : coverage;
+}
+
 export function sourceStatuses(world: World): SourceStatus[] {
   const wx = world.weather;
   const list: SourceStatus[] = [
-    { label: "Weather forecast", coverage: world.weatherCoverage, note: wx ? `${wx.prov.sourceName}` : "No data" },
-    { label: "Official alerts", coverage: world.alerts.coverage, note: world.alerts.prov?.sourceName ?? world.alerts.reason ?? "No data" },
-    { label: "Air quality", coverage: world.airCoverage, note: world.air ? `${world.air.prov.sourceName}${world.air.prov.kind === "model" ? " (model, not a monitor)" : ""}` : "No data" },
-    { label: "Pollen", coverage: world.pollenCoverage, note: "No pollen provider is connected. Unknown is not low." },
+    { label: "Weather forecast", coverage: currentCoverage(world.weatherCoverage, wx?.prov, world.now), note: wx ? `${wx.prov.sourceName}` : "No data" },
+    { label: "Official alerts", coverage: currentCoverage(world.alerts.coverage, world.alerts.prov, world.now), note: world.alerts.reason ?? world.alerts.prov?.sourceName ?? "No data" },
+    { label: "Air quality", coverage: currentCoverage(world.airCoverage, world.air?.prov, world.now), note: world.air ? `${world.air.prov.sourceName}${world.air.prov.kind === "model" ? " (model, not a monitor)" : ""}` : "No data" },
+    { label: "Pollen", coverage: currentCoverage(world.pollenCoverage, world.pollen?.prov, world.now), note: world.pollenReason ?? world.pollen?.reason ?? "Current pollen information is unavailable. Unknown is not low." },
     { label: "Water quality", coverage: world.water.coverage, note: world.water.reason ?? world.water.scope },
   ];
   if (world.place.coastal) {
-    list.push({ label: "Tides", coverage: world.tides ? "available" : "not-connected", note: world.tides ? `${world.tides.stationName} (${world.tides.datum})` : "No station connected" });
-    list.push({ label: "Offshore waves", coverage: world.marine ? "available" : "not-connected", note: world.marine ? `${world.marine.prov.sourceName} (model)` : "No data" });
+    list.push({ label: "Tides", coverage: currentCoverage(world.tidesCoverage ?? (world.tides ? "available" : "not-connected"), world.tides?.prov, world.now), note: world.tides ? `${world.tides.stationName} (${world.tides.datum})` : "No station connected" });
+    list.push({ label: "Offshore waves", coverage: currentCoverage(world.marineCoverage ?? (world.marine ? "available" : "not-connected"), world.marine?.prov, world.now), note: world.marine ? `${world.marine.prov.sourceName} (model)` : "No data" });
     list.push({ label: "Rip current forecast", coverage: "not-connected", note: "NWS surf zone forecast is not connected" });
   }
   list.push({ label: "Heat stress (WBGT)", coverage: "not-connected", note: "Not provided by any connected source" });

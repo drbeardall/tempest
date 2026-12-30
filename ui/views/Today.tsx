@@ -27,6 +27,7 @@ import {
   startOfLocalDay,
   sunTimes,
   uvBand,
+  pollenRows,
 } from "../core.ts";
 import type { ActivityKind, Coverage, Finding, GearItem } from "../core.ts";
 import { Ribbon, WeekAhead } from "../charts.tsx";
@@ -35,6 +36,8 @@ import type { Tone } from "../kit.tsx";
 import { NotLiveNote } from "../sheets.tsx";
 import { useStore } from "../store.tsx";
 import { Art, Icon } from "../svg.tsx";
+import { PowerPanel } from "../DataPower.tsx";
+import { ActivityPanel } from "../Activity.tsx";
 
 const sentenceCase = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
@@ -161,7 +164,7 @@ export function Hero() {
     [failed, box.w, box.h, place.terrain, place.id, sky.elevation, sky.azimuth, sky.cloud, sky.precip, sky.fog, sky.thunder, sky.haze, sky.windKmh, sky.waveM, moon],
   );
   const h = today.hero;
-  const badge = worldStatus === "demo" ? "Demo data" : worldStatus === "recorded" ? "Saved forecast" : worldStatus === "loading" ? "Loading live data" : null;
+  const badge = worldStatus === "loading" ? "Loading live data" : worldStatus === "unavailable" ? "Live data unavailable" : null;
   const greeting = `${greetingFor(localParts(world.now, place.zone).hour)}${saved.name ? `, ${saved.name}` : ""}`;
   return (
     <div className="vy-hero" ref={ref} data-scene={pick.key}>
@@ -206,7 +209,7 @@ export function Hero() {
           {h.whenLabel}
           {badge ? (
             <span className="vy-hero-badge">
-              <Icon name={worldStatus === "demo" ? "info" : "clock"} size={13} />
+              <Icon name="clock" size={13} />
               {badge}
             </span>
           ) : null}
@@ -306,6 +309,7 @@ function Tiles() {
   const zone = place.zone;
   const aqi = world.air?.current.usAqi ?? null;
   const cat = aqi != null ? aqiCategory(aqi) : null;
+  const pollen = pollenRows(world.pollen, at).filter((r) => r.value != null);
   const day0 = startOfLocalDay(at, zone);
   const uvPeak = world.weather ? maxOf(hoursBetween(world.weather, day0, day0 + 24 * HOUR), (p) => p.uv) : null;
   const uv = uvPeak != null ? uvBand(uvPeak) : null;
@@ -334,7 +338,7 @@ function Tiles() {
         onClick={() => go("guard")}
       />
       <Tile icon="sun" hue="gold" label="UV" value={uv ? uv.label : "No data"} sub={uvPeak != null ? `Peaks at ${Math.round(uvPeak)}` : "Not reported"} tone={uv ? (uvPeak != null && uvPeak >= 8 ? "caution" : undefined) : "unknown"} />
-      <Tile icon="pollen" hue="violet" label="Pollen" value="No data" sub="No source here" tone="unknown" />
+      <Tile icon="pollen" hue="violet" label="Pollen" value={pollen.length ? `${pollen.length} species` : "Unavailable"} sub={pollen.length ? "Modeled · view counts" : world.pollenCoverage === "out-of-coverage" ? "Not covered here" : "Check source coverage"} tone={pollen.length ? "notice" : "unknown"} onClick={() => go("guard")} />
       <Tile
         icon="smoke"
         hue="coral"
@@ -418,7 +422,7 @@ function TodayPlan() {
         <div>
           <Icon name="sun" size={22} />
           <dt>Sun window</dt>
-          <dd>{sun ? `${relativeDay(sun.start, world.now, place.zone) === "Today" ? "" : `${relativeDay(sun.start, world.now, place.zone)} `}${fmtHourRange(sun.start, sun.end, place.zone)}` : today.sunToday?.missing ? "No data" : "None expected"}</dd>
+          <dd>{sun ? `${relativeDay(sun.start, world.now, place.zone) === "Today" ? "" : `${relativeDay(sun.start, world.now, place.zone)} `}${fmtHourRange(sun.start, sun.end, place.zone)}` : !today.sunToday || today.sunToday.missing ? "No data" : "None expected"}</dd>
         </div>
         <div>
           <Icon name="wind" size={22} />
@@ -658,9 +662,9 @@ export default function Today() {
               <NotLiveNote>
                 {" "}
                 <button type="button" className="vy-link" onClick={() => open({ kind: "place" })}>
-                  Places and demos
+                  Choose a place
                 </button>
-                {host.fetch && !world.demo ? (
+                {host.fetch ? (
                   <>
                     {" "}
                     <button type="button" className="vy-link" onClick={refresh}>
@@ -699,6 +703,8 @@ export default function Today() {
           </Slot>
           <Slot n={4}>
             <QuickActions />
+            <PowerPanel compact />
+            <ActivityPanel compact />
           </Slot>
           <Slot n={10}>
             <Section title="Conditions, one at a time" lead="Each line stands on its own. A good reading in one never cancels a warning in another, and there is no overall score.">

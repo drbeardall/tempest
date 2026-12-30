@@ -252,6 +252,7 @@ export function PageHead({ title, lead, scene, icon, topInset = 0 }: { title: st
 
 /** The icon that goes with a card, found from its title so every screen gets one without asking. */
 const SECTION_ICON: [RegExp, string, Hue][] = [
+  [/^steps and distance/i, "hike", "gold"],
   [/^what to wear/i, "coat", "gold"],
   [/^best times/i, "clock", "green"],
   [/^conditions/i, "sliders", "teal"],
@@ -301,7 +302,7 @@ export function Section({ title, aside, lead, children, banner }: { title: strin
       ) : null}
       <View style={styles.sectionHead}>
         {found ? <IconTile icon={found[1]} hue={found[2]} size={20} box={38} /> : null}
-        <T v="h2" style={{ flex: 1 }}>
+        <T v="h2" style={{ flex: 1, minWidth: 140 }}>
           {title}
         </T>
         {aside}
@@ -600,7 +601,7 @@ export function BigNumber({ label, value, sub }: { label: string; value: string;
 const styles = StyleSheet.create({
   tag: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 3, paddingHorizontal: 9, borderRadius: 999, alignSelf: "flex-start", maxWidth: "100%" },
   section: { gap: 12, padding: 17, borderRadius: 22, borderWidth: 1 },
-  sectionHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  sectionHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12 },
   row: { flexDirection: "row", gap: 13, paddingVertical: 13, alignItems: "flex-start" },
   rowIcon: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 15, borderRadius: 999, borderWidth: 1 },

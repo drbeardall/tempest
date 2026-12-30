@@ -11,7 +11,8 @@ import { estimateDuration, FIXTURE_10_7 } from "../src/route.ts";
 import { RED_FLAGS, screenText, triage } from "../src/safety.ts";
 import { todayModel } from "../src/today.ts";
 import { affectedActivities, restricts, waterCard } from "../src/water.ts";
-import { CANBY, demoAdvisory, recordedWorld, RECORDED_AT, scenarioWorld } from "../../providers/src/index.ts";
+import { CANBY } from "../../providers/src/index.ts";
+import { demoAdvisory, recordedWorld, RECORDED_AT, scenarioWorld } from "../../providers/tests/fixtures/index.ts";
 
 const gctx = (world: World, prefs: UserPrefs = DEFAULT_PREFS, withPlan = false): GuideContext => {
   const estimate = withPlan ? estimateDuration(FIXTURE_10_7.route, FIXTURE_10_7.pace, FIXTURE_10_7.breaksH) : null;

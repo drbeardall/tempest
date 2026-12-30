@@ -13,6 +13,11 @@
 
 # testing
 /coverage
+/playwright-report/
+/test-results/
+*.tsbuildinfo
+/public/sw.js
+/public/sw-precache.json
 
 # next.js
 /.next/

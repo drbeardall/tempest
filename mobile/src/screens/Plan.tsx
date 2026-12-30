@@ -72,7 +72,7 @@ export default function Plan() {
   const units = saved.prefs.units;
   const zone = place.zone;
   const us = units === "us";
-  const { fixture, route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, win, cond, alerts, official, hyd, day0, gear, review } = m;
+  const { routeReady, route, est, startAt, finishAt, finishLate, sunrise, sunset, latest, turn, lateDark, win, cond, alerts, official, hyd, day0, gear, review } = m;
 
   const packed = useMemo(() => new Set(plan.packed), [plan.packed]);
   const toPack = gear.filter((g) => g.cls === "wear" || g.cls === "carry" || g.cls === "optional");
@@ -83,8 +83,7 @@ export default function Plan() {
   const dayOptions = [0, 1, 2].map((d) => ({ value: d as 0 | 1 | 2, label: d === 0 ? "Today" : d === 1 ? "Tomorrow" : fmtWeekday(day0 + d * DAY + 12 * HOUR, zone, true) }));
   const hourOptions = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((h) => ({ value: h, label: fmtClock(day0 + h * HOUR, zone).replace(":00", "") }));
 
-  const tripText = () =>
-    [
+  const tripText = () => !routeReady ? "Complete the route distance and pace before sharing a trip plan." : [
       "TRIP PLAN (leave this with someone who is not coming)",
       "",
       `Route: ${route.name}, ${fmtDistance(est.distanceKm, units)}${est.ascentM ? `, ${fmtElevation(est.ascentM, units)} of climbing` : ""}`,
@@ -117,15 +116,15 @@ export default function Plan() {
           <View style={{ flex: 1 }}>
             <T v="h2">{route.name}</T>
             <T v="hint">
-              {relativeDay(startAt, world.now, zone)} {fmtClock(startAt, zone)} start. Change anything below.
+              {routeReady ? `${relativeDay(startAt, world.now, zone)} ${fmtClock(startAt, zone)} start. Change anything below.` : "Enter your actual route distance and pace to estimate this outing."}
             </T>
           </View>
         </View>
         <View style={{ flexDirection: "row" }}>
           {[
-            { label: "Distance", value: fmtDistance(est.distanceKm, units) },
-            { label: "Climb", value: est.ascentM ? fmtElevation(est.ascentM, units) : "None" },
-            { label: "Estimated time", value: `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` },
+            { label: "Distance", value: routeReady ? fmtDistance(est.distanceKm, units) : "Not entered" },
+            { label: "Climb", value: routeReady ? est.ascentM ? fmtElevation(est.ascentM, units) : "None entered" : "—" },
+            { label: "Estimated time", value: routeReady ? `${(Math.round(est.rangeH[0] * 10) / 10).toFixed(1)}–${(Math.round(est.rangeH[1] * 10) / 10).toFixed(1)} h` : "Add route" },
           ].map((x, i) => (
             <View key={x.label} accessible accessibilityLabel={`${x.label}: ${x.value}`} style={{ flex: 1, alignItems: "center", gap: 2, paddingHorizontal: 4, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: c.line }}>
               <T v="strong" style={{ fontSize: 18, lineHeight: 23, textAlign: "center" }}>
@@ -153,17 +152,7 @@ export default function Plan() {
         ) : null}
       </View>
 
-      <Section title="The route" lead="Start with the example from the specification, or put in your own numbers. This build has no map: distance and climb are what you enter.">
-        <Chips
-          label="Route"
-          wrap
-          options={[
-            { value: "fixture", label: "Example: 10.7 mi loop", icon: "hike" },
-            { value: "custom", label: "My own numbers", icon: "edit" },
-          ]}
-          value={plan.preset}
-          onChange={(preset) => setPlan(preset === "fixture" ? { preset, distanceKm: 10.7 * KM_PER_MI, ascentM: 740, paceKmh: 2 * KM_PER_MI, paceKind: "known", breaksMin: 39 } : { preset })}
-        />
+      <Section title="The route" lead="Enter the distance and climb for your actual outing. Confirm them with your map or route provider; Veyentra has not surveyed the trail.">
         <View key={`${plan.preset}-${units}`}>
           <Wrap>
             <Num label="Distance" unit={us ? "mi" : "km"} initial={r1(us ? plan.distanceKm / KM_PER_MI : plan.distanceKm)} min={0.1} max={200} onCommit={(n) => n != null && edit({ distanceKm: us ? n * KM_PER_MI : n })} />
@@ -172,8 +161,7 @@ export default function Plan() {
             <Num label="Breaks" unit="min" initial={plan.breaksMin} max={600} onCommit={(n) => edit({ breaksMin: n ?? 0 })} />
           </Wrap>
         </View>
-        {!fixture ? (
-          <Chips
+        <Chips
             label="What the pace means"
             wrap
             options={[
@@ -182,8 +170,8 @@ export default function Plan() {
             ]}
             value={plan.paceKind}
             onChange={(paceKind) => setPlan({ paceKind })}
-          />
-        ) : null}
+        />
+        {routeReady ? <>
         <BigNumber label="Door to door" value={fmtHours(est.totalH)} sub={`Plan for ${fmtHours(est.rangeH[0])} to ${fmtHours(est.rangeH[1])}`} />
         <KeyValue
           rows={[
@@ -195,6 +183,7 @@ export default function Plan() {
         <Details summary="What this estimate assumes">
           <Bullets items={[...est.assumptions, "The range is a planning allowance (5% faster to 20% slower while moving), not a statistical interval."]} />
         </Details>
+        </> : <Callout tone="unknown" icon="info" title="Add your route"><T v="small">A positive distance and a valid pace, climb and break time are needed before an outing duration can be calculated.</T></Callout>}
       </Section>
 
       <Section title="When">
@@ -216,7 +205,7 @@ export default function Plan() {
           rows={[
             ...(sunrise != null && sunset != null ? [{ label: "Daylight", value: `${fmtClock(sunrise, zone)} to ${fmtClock(sunset, zone)}` }] : [{ label: "Daylight", value: "Sunrise and sunset unavailable. Carry a light." }]),
             { label: "Start", value: `${relativeDay(startAt, world.now, zone)} ${fmtClock(startAt, zone)}` },
-            { label: "Expected back", value: `${fmtClock(finishAt, zone)} (as late as ${fmtClock(finishLate, zone)})` },
+            { label: "Expected back", value: routeReady ? `${fmtClock(finishAt, zone)} (as late as ${fmtClock(finishLate, zone)})` : "Enter route distance and pace first" },
             ...(turn != null ? [{ label: "Turn around by", value: `${fmtClock(turn, zone)}, wherever you are` }] : []),
             ...(latest != null ? [{ label: "Latest start", value: `${fmtClock(latest, zone)} to finish 30 min before sunset at the slow end` }] : []),
           ]}
@@ -239,8 +228,8 @@ export default function Plan() {
             <T v="hint">This is the forecast for {place.name}, not for a trailhead or a summit. Mountains make their own weather: check the forecast for the route itself before you go.</T>
           </>
         ) : (
-          <Callout tone="unknown" icon="info" title="No forecast covers those hours">
-            <T v="small">Clothing, comfort and weather hazards cannot be assessed for this start time. The route time and water plan below still stand.</T>
+          <Callout tone="unknown" icon="info" title={routeReady ? "No forecast covers those hours" : "Enter a route first"}>
+            <T v="small">{routeReady ? "Clothing, comfort and weather hazards cannot be assessed for this start time. Your entered route information remains available below." : "A valid distance and pace are needed to determine which forecast hours the outing covers."}</T>
           </Callout>
         )}
       </Section>
@@ -249,7 +238,7 @@ export default function Plan() {
         <Chips
           label="Planning rate"
           wrap
-          options={[{ value: "fixture", label: "Example hiker, 0.5–0.7 L/h" }, ...REFERENCE_RATES.map((r) => ({ value: r.id, label: `${r.label}, ${r.rate.lo}–${r.rate.hi} L/h` })), { value: "custom", label: "My own range" }, { value: "none", label: "No rate" }]}
+          options={[...REFERENCE_RATES.map((r) => ({ value: r.id, label: `${r.label}, ${r.rate.lo}–${r.rate.hi} L/h` })), { value: "custom", label: "My own range" }, { value: "none", label: "No rate" }]}
           value={plan.rateId}
           onChange={(rateId) => setPlan({ rateId })}
         />
@@ -276,7 +265,7 @@ export default function Plan() {
           )
         ) : null}
         {hyd.packL && hyd.massKg && hyd.massLb ? <BigNumber label="Pack at the start" value={fmtLiterRange(hyd.packL[0], hyd.packL[1], 0)} sub={us ? `${hyd.massLb[0]}–${hyd.massLb[1]} lb of water` : `${hyd.massKg[0]}–${hyd.massKg[1]} kg of water`} /> : null}
-        <KeyValue
+        {routeReady ? <KeyValue
           rows={[
             ...hyd.legs.map((l) => ({ label: `${l.from} to ${l.to}`, value: hyd.status === "needs-rate" ? `${fmtHours(l.hours)}, no rate chosen` : `${fmtLiterRange(l.needL[0], l.needL[1])} over ${fmtHours(l.hours)}` })),
             ...(hyd.availabilityL && hyd.carryL
@@ -287,7 +276,7 @@ export default function Plan() {
                 ]
               : []),
           ]}
-        />
+        /> : null}
         {hyd.flags.map((f) => (
           <Callout key={f} tone={hyd.status === "needs-rate" ? "unknown" : "caution"} icon={hyd.status === "needs-rate" ? "info" : "alert"} title={hyd.status === "needs-rate" ? "No amount shown" : "Review the plan"}>
             <T v="small">{f}</T>
@@ -310,6 +299,7 @@ export default function Plan() {
       </Section>
 
       <Section title="Pack and check" aside={<T v="hint">{`${toPack.filter((g) => packed.has(g.id)).length} of ${toPack.length} checked`}</T>}>
+        {!routeReady ? <Note>These are preparation basics. Enter your route, timing and water-planning inputs before reviewing the complete outing list.</Note> : null}
         {review.needed ? (
           <Callout tone="caution" icon="alert" title="Plan review">
             <T v="small">{review.message}</T>
@@ -358,7 +348,7 @@ export default function Plan() {
           </View>
         ) : null}
         <Wrap>
-          <Btn kind="primary" icon="share" onPress={() => void Share.share({ message: tripText() }).catch(() => undefined)}>
+          <Btn kind="primary" icon="share" disabled={!routeReady} onPress={() => void Share.share({ message: tripText() }).catch(() => undefined)}>
             Share a trip plan to leave behind
           </Btn>
           {plan.packed.length ? (

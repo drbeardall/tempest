@@ -1,0 +1,41 @@
+{
+  "schema": "veyentra.publication.v1",
+  "publishedAt": "2026-12-30T09:13:12.219488+00:00",
+  "site": {
+    "url": "https://tempest-weather.drbeardall.chatgpt.site",
+    "audience": "owner-only (preserved)",
+    "deploymentId": "appgdep_6b34cb20ebe481919a3e7085ba04e0c1",
+    "versionId": "appgprj_6a62d63ffc2c8191b149f8002e197df2~appgver_04728681384081919f5c11e787458399",
+    "status": "succeeded",
+    "sourceCommit": "fe1d2ee0892b6e3f22e393d18f1e9aaeed1da8e1"
+  },
+  "github": {
+    "repository": "drbeardall/tempest",
+    "branch": "feature/veyentra-astra-live-data",
+    "base": "feature/veyentra-app",
+    "baseCommit": "9eb00c89a908b9d4e4a8eff383e940658b195991"
+  },
+  "checks": {
+    "unitTests": 210,
+    "browserTests": 14,
+    "nativeTests": 13,
+    "renderedPageTests": 1,
+    "lint": "passed without warnings",
+    "typecheck": "passed",
+    "productionWebBuild": "passed",
+    "staticWebBuild": "passed",
+    "nativeExports": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "liveNodeProviderChecks": "docs/evidence/live-providers-2026-12-30.json",
+    "liveBrowserCheck": "docs/evidence/live-browser-2026-12-30.json"
+  },
+  "limitations": [
+    "No physical-device sensor or field validation",
+    "Native outputs are JavaScript/Hermes and assets, not signed installation packages",
+    "No clinical validation",
+    "Current US pollen, live traffic, offline maps and in-app remote push remain unconnected"
+  ]
+}

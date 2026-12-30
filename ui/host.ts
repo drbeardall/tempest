@@ -1,11 +1,14 @@
 /**
  * The host adapter. Everything the UI needs from the environment it runs in
  * (network, voice, a language model, file saving, sensors, storage) goes through
- * this interface, so the same screens run on the web app, inside a Claude
- * artifact preview, and under test. A capability that is absent is `null`, and
+ * this interface, so the same screens run on the web app, its static build,
+ * and under test. A capability that is absent is `null`, and
  * the UI says so rather than pretending.
  */
 import type { FetchLike, HeadingSample, PositionFix } from "./core.ts";
+import { headingFromOrientation, validCoordinates } from "../packages/core/src/nav.ts";
+import { normalizePowerSample } from "../packages/core/src/power.ts";
+import type { PowerSample } from "../packages/core/src/power.ts";
 
 export interface Host {
   kind: "web" | "preview";
@@ -29,9 +32,13 @@ export interface Host {
   /** One position fix, on a user tap. */
   locate: (() => Promise<PositionFix>) | null;
   noLocateReason: string;
+  /** Foreground location stream for an explicitly started distance session. */
+  watchPosition?: (onFix: (fix: PositionFix) => void, onError: (message: string) => void) => Promise<() => void>;
   /** Compass heading stream. Returns an unsubscribe function. */
   watchHeading: ((cb: (s: HeadingSample) => void) => Promise<() => void>) | null;
   noHeadingReason: string;
+  /** Supported browser device readings, never a simulated level or app-energy estimate. */
+  watchPower?: (onSample: (sample: PowerSample) => void, onError: (message: string) => void) => Promise<() => void>;
   storage: { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void };
   /** Hot-reload state carry-over, where the host offers it. */
   hot: { restore(): unknown; snapshot(get: () => unknown): void } | null;
@@ -106,46 +113,119 @@ function browserSave(): Host["save"] {
 }
 
 function browserLocate(): Host["locate"] {
-  if (typeof navigator === "undefined" || !navigator.geolocation) return null;
+  if (typeof navigator === "undefined" || !navigator.geolocation || typeof window === "undefined" || !window.isSecureContext) return null;
   return () =>
     new Promise<PositionFix>((resolve, reject) => {
       navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracyM: pos.coords.accuracy ?? null, at: pos.timestamp }),
+        (pos) => {
+          if (!validCoordinates(pos.coords.latitude, pos.coords.longitude) || !Number.isFinite(pos.timestamp)) {
+            reject(new Error("The device returned an invalid position."));
+            return;
+          }
+          resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude, accuracyM: typeof pos.coords.accuracy === "number" && Number.isFinite(pos.coords.accuracy) && pos.coords.accuracy >= 0 ? pos.coords.accuracy : null, at: pos.timestamp });
+        },
         (err) => reject(new Error(err.code === err.PERMISSION_DENIED ? "Location permission was declined." : "The device could not get a position.")),
         { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 },
       );
     });
 }
 
+export function browserPositionWatch(): Host["watchPosition"] {
+  if (typeof navigator === "undefined" || !navigator.geolocation || typeof window === "undefined" || !window.isSecureContext) return undefined;
+  return async (onFix, onError) => {
+    let active = true;
+    const id = navigator.geolocation.watchPosition((position) => {
+      if (!active || document.visibilityState === "hidden") return;
+      onFix({ lat: position.coords.latitude, lon: position.coords.longitude, accuracyM: Number.isFinite(position.coords.accuracy) && position.coords.accuracy >= 0 ? position.coords.accuracy : null, at: position.timestamp });
+    }, (error) => {
+      if (active) onError(error.code === 1 ? "Location permission was declined. Distance tracking is stopped." : "The device could not provide a location. Tracking is paused; no missing distance is filled in.");
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 });
+    return () => { active = false; navigator.geolocation.clearWatch(id); };
+  };
+}
+
 interface OrientationEventLike extends Event {
   alpha: number | null;
+  beta: number | null;
+  gamma: number | null;
   absolute?: boolean;
   webkitCompassHeading?: number;
   webkitCompassAccuracy?: number;
 }
 
-function browserHeading(): Host["watchHeading"] {
-  if (typeof window === "undefined" || !("DeviceOrientationEvent" in window)) return null;
+export function browserHeading(): Host["watchHeading"] {
+  if (typeof window === "undefined" || !window.isSecureContext || !("DeviceOrientationEvent" in window)) return null;
   return async (cb) => {
-    const ctor = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+    const ctor = window.DeviceOrientationEvent as unknown as { requestPermission?: (absolute?: boolean) => Promise<string> };
     if (typeof ctor.requestPermission === "function") {
-      const answer = await ctor.requestPermission();
+      const answer = await ctor.requestPermission(true);
       if (answer !== "granted") throw new Error("Motion permission was declined.");
     }
-    const onEvent = (ev: Event) => {
-      const e = ev as OrientationEventLike;
-      if (typeof e.webkitCompassHeading === "number") {
-        cb({ heading: e.webkitCompassHeading, accuracy: e.webkitCompassAccuracy ?? null, reference: "magnetic", at: Date.now() });
-      } else if (e.absolute && e.alpha != null) {
-        cb({ heading: (360 - e.alpha) % 360, accuracy: null, reference: "magnetic", at: Date.now() });
-      }
+    let active = true;
+    const screenAngle = () => {
+      const angle = window.screen?.orientation?.angle ?? (window as unknown as { orientation?: number }).orientation;
+      return typeof angle === "number" && Number.isFinite(angle) ? angle : 0;
     };
+    const onEvent = (ev: Event) => {
+      if (!active || (typeof document !== "undefined" && document.visibilityState === "hidden")) return;
+      const sample = headingFromOrientation(ev as OrientationEventLike, screenAngle(), Date.now());
+      if (sample) cb(sample);
+    };
+    const invalidate = () => cb({ heading: null, accuracy: null, reference: "magnetic", at: Date.now(), reason: typeof document !== "undefined" && document.visibilityState === "hidden" ? "Compass paused while the app is hidden." : "Waiting for a fresh reading after the screen changed." });
     window.addEventListener("deviceorientationabsolute", onEvent);
     window.addEventListener("deviceorientation", onEvent);
+    window.addEventListener("orientationchange", invalidate);
+    window.screen?.orientation?.addEventListener?.("change", invalidate);
+    document.addEventListener("visibilitychange", invalidate);
     return () => {
+      active = false;
       window.removeEventListener("deviceorientationabsolute", onEvent);
       window.removeEventListener("deviceorientation", onEvent);
+      window.removeEventListener("orientationchange", invalidate);
+      window.screen?.orientation?.removeEventListener?.("change", invalidate);
+      document.removeEventListener("visibilitychange", invalidate);
     };
+  };
+}
+
+interface BrowserBattery extends EventTarget {
+  level: number;
+  charging: boolean;
+}
+
+export function browserPower(): Host["watchPower"] {
+  return async (onSample, onError) => {
+    const batteryNavigator = typeof navigator !== "undefined" ? navigator as Navigator & { getBattery?: () => Promise<BrowserBattery> } : null;
+    if (typeof window === "undefined" || !window.isSecureContext || typeof batteryNavigator?.getBattery !== "function") {
+      onSample({ level: null, charging: null, lowPowerMode: null, at: Date.now(), source: "unavailable", supported: false });
+      onError("This browser does not expose device battery readings. Check the phone's battery indicator.");
+      return () => {};
+    }
+    try {
+      const battery = await batteryNavigator.getBattery();
+      let active = true;
+      const emit = () => {
+        if (!active || document.visibilityState === "hidden") return;
+        const at = Date.now();
+        onSample(normalizePowerSample({ level: battery.level, charging: battery.charging, lowPowerMode: null, at, source: "web-battery", supported: true }, at));
+      };
+      emit();
+      battery.addEventListener("levelchange", emit);
+      battery.addEventListener("chargingchange", emit);
+      document.addEventListener("visibilitychange", emit);
+      const interval = window.setInterval(emit, 60_000);
+      return () => {
+        active = false;
+        window.clearInterval(interval);
+        battery.removeEventListener("levelchange", emit);
+        battery.removeEventListener("chargingchange", emit);
+        document.removeEventListener("visibilitychange", emit);
+      };
+    } catch {
+      onSample({ level: null, charging: null, lowPowerMode: null, at: Date.now(), source: "unavailable", supported: false });
+      onError("Battery access was unavailable or declined. Check the phone's battery indicator.");
+      return () => {};
+    }
   };
 }
 
@@ -161,9 +241,11 @@ export function webHost(): Host {
     askLabel: "",
     save: browserSave(),
     locate: browserLocate(),
-    noLocateReason: "This browser doesn't offer location.",
+    noLocateReason: "Location needs HTTPS and a browser with geolocation support.",
+    watchPosition: browserPositionWatch(),
     watchHeading: browserHeading(),
-    noHeadingReason: "This device doesn't report a compass heading to web pages.",
+    noHeadingReason: "A compass needs HTTPS, device motion permission, and a browser that exposes an absolute heading.",
+    watchPower: browserPower(),
     storage: safeStorage(),
     hot: null,
   };

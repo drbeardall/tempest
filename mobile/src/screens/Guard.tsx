@@ -31,6 +31,7 @@ import { AlertBody, CardLibrary, NotLiveNote, useDiagram } from "../sheets";
 import { useStore } from "../store";
 import { toneColors } from "../theme";
 import type { Tone } from "../theme";
+import { PollenPanel } from "../pollen";
 
 const AQI_TONE: Record<AqiCategory["tone"], Tone> = { ok: "neutral", notice: "notice", caution: "caution", warning: "danger", danger: "danger" };
 const AQI_COLORS: Record<string, string> = { good: "#4CAF6D", moderate: "#E8C33A", usg: "#F08A3C", unhealthy: "#DA4B43", "very-unhealthy": "#8F5AA8", hazardous: "#7B2B3A" };
@@ -107,20 +108,20 @@ function Air() {
     <Section title="Air" banner={(aqi != null && aqi > 100) || world.alerts.alerts.some((a) => /smoke/i.test(a.event)) ? "smoke-forest" : undefined} aside={<ActionTag action={cat ? (sensitive ? cat.sensitiveAction : cat.generalAction) : "cannot-assess"} />}>
       {air && aqi != null && cat ? (
         <>
-          <BigNumber label={`US AQI now${air.prov.kind === "model" ? ", modeled" : air.prov.kind === "demo" ? ", demo" : ""}`} value={String(Math.round(aqi))} sub={<Tag tone={AQI_TONE[cat.tone]}>{cat.label}</Tag>} />
+          <BigNumber label={`US AQI now${air.prov.kind === "model" ? ", modeled" : ""}`} value={String(Math.round(aqi))} sub={<Tag tone={AQI_TONE[cat.tone]}>{cat.label}</Tag>} />
           <AqiScale aqi={aqi} />
           <T v="body">{sensitive ? cat.sensitive : cat.general}</T>
           <KeyValue
             rows={[
               { label: "Fine particles", value: air.current.pm25 != null ? `PM2.5 ${air.current.pm25} µg/m³` : "Not reported" },
               ...(peak && peak.v > aqi + 10 ? [{ label: "Peak ahead", value: `AQI ${Math.round(peak.v)} (${aqiCategory(peak.v).label}), ${relativeDay(peak.t, world.now, place.zone).toLowerCase()} around ${fmtClock(peak.t, place.zone)}` }] : []),
-              { label: "What this is", value: air.prov.kind === "model" ? "A model estimate for the area. It is not a reading from a monitor near you, and it can miss local smoke." : air.prov.kind === "demo" ? "Invented for the demo scenario." : "Reported by the source." },
+              { label: "What this is", value: air.prov.kind === "model" ? "A model estimate for the area. It is not a reading from a monitor near you, and it can miss local smoke." : "Reported by the source." },
             ]}
           />
         </>
       ) : (
         <Callout tone="unknown" icon="info" title="Air quality unavailable">
-          <T v="small">{world.airCoverage === "missing" ? "No air-quality data was recorded for this place." : "The air-quality source did not answer."} Unknown is not good air. If you can see or smell smoke, treat the air as poor.</T>
+          <T v="small">{world.airCoverage === "missing" ? "The source did not supply an air-quality value for this place." : "The air-quality source did not answer."} Unknown is not good air. If you can see or smell smoke, treat the air as poor.</T>
         </Callout>
       )}
       <Toggle label="I am in a sensitive group" detail={SENSITIVE_GROUPS} value={sensitive} onChange={(airSensitive) => setPrefs({ airSensitive })} />
@@ -192,7 +193,6 @@ function Water() {
                   {card.headline}
                 </T>
               </View>
-              {card.demo ? <Tag tone="unknown" icon="info">Demo record, invented</Tag> : null}
               {card.unverified ? <Tag tone="unknown" icon="user">Your own report, not verified</Tag> : null}
               <KeyValue rows={card.rows} />
               {card.treatment ? <Note>{card.treatment}</Note> : null}
@@ -244,6 +244,7 @@ export default function Guard() {
       <Alerts />
       <Coast />
       <Air />
+      <PollenPanel />
       <Water />
       <Home />
       <Section title="Field cards" lead="Short cards for the moments when reading is hard. Signs first, then what to do.">

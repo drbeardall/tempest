@@ -1,7 +1,7 @@
 "use client";
 
 /** Bottom sheets: emergency help, place switcher, alert detail, the "why" behind an item, and field cards. */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ACTION_LABEL,
   CLINICAL_REVIEW_STATE,
@@ -11,7 +11,6 @@ import {
   LOST_TELL_RESPONDERS,
   RULES,
   SAVED_PLACES,
-  SCENARIOS,
   alertParts,
   alertState,
   bearingDiagram,
@@ -34,10 +33,12 @@ import {
   sneakerWaveDiagram,
   whistleDiagram,
 } from "./core.ts";
-import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId, ScenarioId, SceneKey } from "./core.ts";
+import type { Diagram, FieldCard, Finding, GearItem, OfficialAlert, RuleId } from "./core.ts";
 import { ActionTag, Button, Figure, KeyValue, List, PicCard, Row, Sheet, Sources, ToneTag } from "./kit.tsx";
 import { useStore } from "./store.tsx";
 import { Icon } from "./svg.tsx";
+import { searchNavigationPlaces } from "./navigation/places.ts";
+import type { NavigationPlace } from "./navigation/places.ts";
 
 /* ───────── diagrams by id ───────── */
 
@@ -112,7 +113,7 @@ export function CardBody({ card }: { card: FieldCard }) {
 const HELP_CARDS = ["heat-stroke", "stroke", "heart-attack", "low-glucose", "hypothermia", "rip-current", "lightning", "lost"];
 
 export function HelpSheet() {
-  const { close, open, fix, locate, locating, locateError, host, place, world, saved, worldStatus } = useStore();
+  const { close, open, fix, locate, locating, locateError, host, place, world, saved } = useStore();
   const pos = positionSummary(fix, world.now);
   return (
     <Sheet title="Emergency help" onClose={close} tone="danger">
@@ -132,7 +133,7 @@ export function HelpSheet() {
       ) : (
         <p className="vy-note">
           No position has been taken. {host.locate ? "Tap below to ask this device for one." : host.noLocateReason}
-          {worldStatus !== "demo" && place.id !== "here" ? ` The forecast shown is for ${place.name}, which may not be where you are.` : ""}
+          {place.id !== "here" ? ` The forecast shown is for ${place.name}, which may not be where you are.` : ""}
         </p>
       )}
       {host.locate ? (
@@ -169,83 +170,61 @@ export function HelpSheet() {
 
 /* ───────── Places ───────── */
 
-/** The picture each demo wears in the list. A picture is a label here, not a claim about the weather. */
-const SCENARIO_SCENE: Record<ScenarioId, SceneKey> = {
-  "trail-clear": "trail-peak",
-  smoke: "smoke-forest",
-  heat: "sunset-hood",
-  thunder: "hiker-hood",
-  frost: "hood-mist",
-  "beach-advisory": "wave-rocks",
-};
-
 export function PlaceSheet() {
-  const { close, saved, patch, host, goToMyLocation, locating, locateError, worldStatus } = useStore();
+  const { close, saved, patch, host, goToMyLocation, locating, locateError } = useStore();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<NavigationPlace[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const search = useRef<AbortController | null>(null);
+  useEffect(() => () => search.current?.abort(), []);
   const pick = (placeId: "canby" | "newport") => {
     patch({ placeId, scenario: null });
     close();
   };
+  const find = async () => {
+    if (!host.fetch) return;
+    search.current?.abort();
+    const controller = new AbortController();
+    search.current = controller;
+    setSearching(true); setMessage(null); setResults([]);
+    try {
+      const found = await searchNavigationPlaces(query, host.fetch, controller.signal);
+      if (controller.signal.aborted) return;
+      setResults(found);
+      if (!found.length) setMessage("No matching city or postcode. Try a nearby city.");
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Place search is unavailable.");
+    } finally { if (!controller.signal.aborted) setSearching(false); }
+  };
   return (
     <Sheet title="Places" onClose={close}>
+      <p className="vy-hint">Choose where the forecast applies. Provider coverage varies by country. A saved place is not a current GPS fix.</p>
+      {host.fetch ? (
+        <form className="vy-fields vy-fields-form" onSubmit={(e) => { e.preventDefault(); void find(); }}>
+          <label className="vy-field">City or postcode
+            <span className="vy-input"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} minLength={2} maxLength={100} placeholder="Search a city" /></span>
+          </label>
+          <Button type="submit" icon="search" disabled={searching}>{searching ? "Searching…" : "Find forecast place"}</Button>
+        </form>
+      ) : null}
+      {message ? <p className="vy-note" role="status">{message}</p> : null}
+      {results.length ? <div className="vy-ledger">{results.map((p) => <Row key={p.id} icon="pin" title={p.label} detail={p.detail} onClick={() => {
+        patch({ placeId: "here", here: { id: p.id, name: p.label, region: p.detail, lat: p.lat, lon: p.lon, zone: { tz: p.zone ?? "UTC", fallbackOffsetSec: 0 }, terrain: "city" }, scenario: null });
+        close();
+      }} />)}</div> : null}
       <div className="vy-pics">
         {SAVED_PLACES.map((p) => (
-          <PicCard
-            key={p.id}
-            scene={p.coastal ? "wave-curl" : "hiker-ridge"}
-            title={`${p.name}, ${p.region}`}
-            detail={host.fetch ? "Live forecast, alerts and air" : "Real forecast saved Dec 23, 2026"}
-            on={!saved.scenario && saved.placeId === p.id}
-            onLabel="Showing"
-            onClick={() => pick(p.id as "canby" | "newport")}
-          />
+          <PicCard key={p.id} scene={p.coastal ? "wave-curl" : "hiker-ridge"} title={`${p.name}, ${p.region}`} detail="Request current forecast, alerts and air" on={saved.placeId === p.id} onLabel="Showing" onClick={() => pick(p.id as "canby" | "newport")} />
         ))}
       </div>
       <div className="vy-ledger">
         {host.locate ? (
-          <Row
-            icon="navigate"
-            title="Where I am now"
-            detail={locating ? "Asking this device for a position…" : "Uses one position fix. Sent only to the weather sources, rounded to about 10 meters."}
-            onClick={() => {
-              void goToMyLocation().then(close);
-            }}
-            trailing={!saved.scenario && saved.placeId === "here" ? <ToneTag tone="notice" icon="check">Showing</ToneTag> : null}
-          />
-        ) : (
-          <Row icon="navigate" title="Where I am now" detail={host.noLocateReason} />
-        )}
+          <Row icon="navigate" title="Where I am now" detail={locating ? "Asking this device for a position…" : "Uses one position fix. Coordinates are sent to the weather sources, rounded to about 10 meters."} onClick={() => { if (!locating) void goToMyLocation(); }} />
+        ) : <Row icon="navigate" title="Where I am now" detail={host.noLocateReason} />}
       </div>
-      {locateError ? <p className="vy-note">{locateError}</p> : null}
-
-      <h3>Demo scenarios</h3>
-      <p className="vy-hint">Invented conditions that show how the app behaves on days a calm forecast never produces. Every screen labels them as demo data.</p>
-      <div className="vy-pics">
-        {SCENARIOS.map((s) => (
-          <PicCard
-            key={s.id}
-            scene={SCENARIO_SCENE[s.id]}
-            title={s.label}
-            detail={s.blurb}
-            on={saved.scenario === s.id}
-            onLabel="Demo on"
-            onClick={() => {
-              patch({ scenario: s.id });
-              close();
-            }}
-          />
-        ))}
-      </div>
-      {worldStatus === "demo" ? (
-        <Button
-          icon="close"
-          onClick={() => {
-            patch({ scenario: null });
-            close();
-          }}
-        >
-          Leave the demo
-        </Button>
-      ) : null}
+      {locateError ? <p className="vy-note" role="alert">{locateError}</p> : null}
+      {saved.placeId === "here" && saved.here ? <p className="vy-note">Selected: {saved.here.name}. Close this sheet to see its forecast.</p> : null}
     </Sheet>
   );
 }
@@ -452,13 +431,13 @@ export function CardLibrary({ groups }: { groups?: FieldCard["group"][] }) {
 }
 
 export function NotLiveNote({ children }: { children?: React.ReactNode }) {
-  const { today, world } = useStore();
+  const { today } = useStore();
   if (!today.clockNote) return null;
   return (
     <p className="vy-strip" role="note">
-      <Icon name={world.demo ? "info" : "clock"} size={17} />
+      <Icon name="clock" size={17} />
       <span>
-        <strong>{world.demo ? "Demo." : "Not live."}</strong> {today.clockNote.replace(/^Demo scenario:\s*/, "")}
+        <strong>Check data time.</strong> {today.clockNote}
         {children}
       </span>
     </p>

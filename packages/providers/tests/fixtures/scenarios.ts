@@ -1,14 +1,10 @@
-/**
- * Demo scenarios: invented conditions that exercise states a calm winter day
- * never shows (smoke, heat, a clear summer trail day, frost, thunder, a beach
- * advisory). Every value is made up and every World says so: provenance kind is
- * "demo", and the screens label it wherever a number appears.
- */
-import type { AirSnapshot, AlertSet, DayPoint, HourPoint, OfficialAlert, PlaceRef, Provenance, WeatherSnapshot, World } from "../../core/src/model.ts";
-import { sunTimes } from "../../core/src/solar.ts";
-import { HOUR, startOfLocalDay } from "../../core/src/time.ts";
-import { CANBY, NEWPORT } from "./places.ts";
-import { demoAdvisory, waterNotConnected } from "./waterSources.ts";
+/** Invented conditions used only by automated safety tests. Never imported by application code. */
+import type { AirSnapshot, AlertSet, DayPoint, HourPoint, OfficialAlert, PlaceRef, Provenance, WeatherSnapshot, World } from "../../../core/src/model.ts";
+import { sunTimes } from "../../../core/src/solar.ts";
+import { HOUR, startOfLocalDay } from "../../../core/src/time.ts";
+import { CANBY, NEWPORT } from "../../src/places.ts";
+import { waterNotConnected } from "../../src/waterSources.ts";
+import { demoAdvisory } from "./water.ts";
 
 export type ScenarioId = "smoke" | "heat" | "trail-clear" | "frost" | "thunder" | "beach-advisory";
 

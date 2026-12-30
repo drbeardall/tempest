@@ -3,6 +3,6 @@ export * from "./nws.ts";
 export * from "./coops.ts";
 export * from "./places.ts";
 export * from "./waterSources.ts";
-export * from "./recorded.ts";
-export * from "./scenarios.ts";
 export * from "./live.ts";
+export * from "./pollen.ts";
+export * from "./registry.ts";

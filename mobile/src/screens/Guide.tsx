@@ -82,7 +82,7 @@ export default function Guide() {
   const ask = (q: string) => {
     const question = q.trim();
     if (!question) return;
-    const a = answer(question, { world, prefs: saved.prefs, today, hydration: plan.hyd, estimate: plan.est });
+    const a = answer(question, { world, prefs: saved.prefs, today, hydration: plan.hyd, estimate: plan.routeReady ? plan.est : null });
     const id = nextId.current++;
     setTurns((t) => [{ id, q: question, a }, ...t].slice(0, 20));
     setText("");

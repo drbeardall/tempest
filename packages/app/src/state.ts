@@ -7,9 +7,14 @@
 import { DEFAULT_PREFS, FIXTURE_RESERVE_L } from "../../core/src/index.ts";
 import type { BpReading, CoordFormat, FluidEntry, GlucoseReading, OutingChoice, PlaceRef, RefillStatus, UserPrefs } from "../../core/src/index.ts";
 import { SAVED_PLACES } from "../../providers/src/index.ts";
-import type { RecordedPlaceId, ScenarioId } from "../../providers/src/index.ts";
+import { DEFAULT_REFRESH, normalizeRefreshSettings } from "./refresh.ts";
+import type { RefreshSettings } from "./refresh.ts";
 
 export const STORAGE_KEY = "veyentra.v1";
+
+/** Legacy identifiers are accepted only so old local saves can be migrated. */
+type SavedPlaceId = "canby" | "newport";
+type LegacyScenarioId = "trail-clear" | "smoke" | "heat" | "thunder" | "frost" | "beach-advisory";
 
 export interface Settings {
   theme: "system" | "light" | "dark";
@@ -43,6 +48,16 @@ export interface HealthLog {
   bp: BpReading[];
   glucose: GlucoseReading[];
   fluids: FluidEntry[];
+  pulse: PulseReading[];
+}
+
+export interface PulseReading {
+  id: string;
+  t: number;
+  sampleAt: number;
+  bpm: number;
+  method: "counted" | "monitor" | "wearable" | "camera-estimate";
+  source: string;
 }
 
 export interface Saved {
@@ -55,29 +70,30 @@ export interface Saved {
   name: string;
   prefs: UserPrefs;
   settings: Settings;
-  placeId: RecordedPlaceId | "here";
+  placeId: SavedPlaceId | "here";
   /** The place made from the device's position, when the user asked for it. */
   here: PlaceRef | null;
-  scenario: ScenarioId | null;
+  scenario: LegacyScenarioId | null;
   outing: OutingChoice;
   plan: PlanState;
   health: HealthLog;
   /** The user agreed to send the facts on screen to a language model for re-wording. */
   aiConsent: boolean;
   usesHearingDevice: boolean;
+  refresh: RefreshSettings;
 }
 
 export const DEFAULT_PLAN: PlanState = {
-  preset: "fixture",
-  distanceKm: 10.7 * 1.609344,
-  ascentM: 740,
+  preset: "custom",
+  distanceKm: 0,
+  ascentM: 0,
   paceKmh: 2.0 * 1.609344,
   paceKind: "known",
-  breaksMin: 39,
+  breaksMin: 0,
   startHour: 8,
   startDay: 1,
-  rateId: "fixture",
-  customRate: [0.4, 0.6],
+  rateId: "custom",
+  customRate: [0, 0],
   reserveL: FIXTURE_RESERVE_L,
   capacityL: null,
   refillOn: false,
@@ -96,9 +112,10 @@ export const DEFAULT_SAVED: Saved = {
   scenario: null,
   outing: { activity: "walk", durationH: 1 },
   plan: DEFAULT_PLAN,
-  health: { bp: [], glucose: [], fluids: [] },
+  health: { bp: [], glucose: [], fluids: [], pulse: [] },
   aiConsent: false,
   usesHearingDevice: false,
+  refresh: DEFAULT_REFRESH,
 };
 
 function isObject(x: unknown): x is Record<string, unknown> {
@@ -126,8 +143,11 @@ export function reviveSaved(raw: unknown): Saved {
     name: typeof r.name === "string" ? r.name.slice(0, 40) : "",
     settings: { ...DEFAULT_SAVED.settings, ...(isObject(r.settings) ? r.settings : {}), ...(r.look === 2 ? {} : { theme: "dark" as const }) },
     outing: { ...DEFAULT_SAVED.outing, ...(isObject(r.outing) ? r.outing : {}) },
-    plan: { ...DEFAULT_PLAN, ...(isObject(r.plan) ? r.plan : {}), packed: isObject(r.plan) && Array.isArray((r.plan as Partial<PlanState>).packed) ? ((r.plan as PlanState).packed as string[]) : [] },
-    health: { bp: Array.isArray(health.bp) ? health.bp : [], glucose: Array.isArray(health.glucose) ? health.glucose : [], fluids: Array.isArray(health.fluids) ? health.fluids : [] },
+    scenario: null,
+    aiConsent: false,
+    refresh: normalizeRefreshSettings(r.refresh),
+    plan: { ...DEFAULT_PLAN, ...(isObject(r.plan) && r.plan.preset !== "fixture" ? r.plan : {}), preset: "custom", rateId: isObject(r.plan) && r.plan.rateId !== "fixture" && typeof r.plan.rateId === "string" ? r.plan.rateId : "custom", packed: isObject(r.plan) && Array.isArray((r.plan as Partial<PlanState>).packed) ? ((r.plan as PlanState).packed as string[]).filter((x) => typeof x === "string").slice(0, 500) : [] },
+    health: { bp: Array.isArray(health.bp) ? health.bp : [], glucose: Array.isArray(health.glucose) ? health.glucose : [], fluids: Array.isArray(health.fluids) ? health.fluids : [], pulse: Array.isArray(health.pulse) ? health.pulse.filter((x) => isObject(x) && typeof x.bpm === "number" && Number.isFinite(x.bpm) && x.bpm > 0 && x.bpm <= 300 && Number.isFinite(x.sampleAt) && typeof x.source === "string" && ["counted", "monitor", "wearable", "camera-estimate"].includes(x.method)).slice(0, 500) : [] },
     placeId: r.placeId === "newport" ? "newport" : r.placeId === "here" && isObject(r.here) ? "here" : "canby",
     here: isObject(r.here) ? (r.here as unknown as PlaceRef) : null,
   };

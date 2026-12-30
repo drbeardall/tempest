@@ -26,6 +26,10 @@ export interface Provenance {
   retrievedAt: number;
   /** When the provider issued, observed or sampled it, if stated. */
   issuedAt?: number | null;
+  /** Time represented by the current value. Never replace with retrieval time. */
+  validAt?: number | null;
+  /** End of the supplied forecast/data horizon, when known. */
+  validUntil?: number | null;
   url?: string | null;
   /** Spatial representativeness, stated plainly. */
   representativeness?: string | null;
@@ -107,6 +111,31 @@ export interface AirSnapshot {
   current: AirPoint & { pm10: number | null; ozone: number | null };
   hourly: AirPoint[];
   prov: Provenance;
+}
+
+export const POLLEN_SPECIES = ["alder", "birch", "grass", "mugwort", "olive", "ragweed"] as const;
+export type PollenSpecies = (typeof POLLEN_SPECIES)[number];
+export interface PollenPoint {
+  t: number;
+  concentrations: Record<PollenSpecies, number | null>;
+}
+export interface PollenSnapshot {
+  current: PollenPoint;
+  hourly: PollenPoint[];
+  unit: "grains/m³";
+  model: "CAMS European pollen forecast";
+  coverage: Coverage;
+  reason: string;
+  prov: Provenance;
+}
+
+/** Independent request channels: refreshes never substitute one source for another. */
+export type LiveSource = "weather" | "air" | "pollen" | "alerts" | "marine" | "tides";
+export interface SourceCheck {
+  attemptedAt: number;
+  lastSuccessfulAt: number | null;
+  status: Coverage;
+  error?: string;
 }
 
 export type AlertSeverity = "Extreme" | "Severe" | "Moderate" | "Minor" | "Unknown";
@@ -253,9 +282,15 @@ export interface World {
   marine: MarineSnapshot | null;
   water: WaterAdvisorySet;
   pollenCoverage: Coverage;
-  /** Set when every value in this world is invented for demonstration. */
+  pollen?: PollenSnapshot | null;
+  pollenReason?: string;
+  marineCoverage?: Coverage;
+  tidesCoverage?: Coverage;
+  /** Request state is separate from the age of the underlying measurements. */
+  sourceChecks?: Partial<Record<LiveSource, SourceCheck>>;
+  /** Test-fixture marker. Production loaders reject worlds carrying this marker. */
   demo: { label: string; note: string } | null;
-  /** Set when live data could not be fetched and a recorded snapshot is shown instead. */
+  /** Recorded-test-fixture marker. Runtime uses unavailable/retained live data, never a recording fallback. */
   recorded: { reason: string } | null;
 }
 

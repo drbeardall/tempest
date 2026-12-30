@@ -129,7 +129,7 @@ export default function Guide() {
   const ask = (q: string) => {
     const question = q.trim();
     if (!question) return;
-    const a = answer(question, { world, prefs: saved.prefs, today, hydration: plan.hyd, estimate: plan.est });
+    const a = answer(question, { world, prefs: saved.prefs, today, hydration: plan.hyd, estimate: plan.routeReady ? plan.est : null });
     const id = nextId.current++;
     const turn: Turn = { id, q: question, a, ai: { state: "idle" } };
     setTurns((t) => [turn, ...t].slice(0, 20));
